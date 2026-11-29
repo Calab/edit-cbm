@@ -10,8 +10,9 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 Steve has given).
 
 ## Status (2026-11-29)
-All on `main`, 35 commits, everything committed; nothing
-pushed from here (Steve pushes, and will push a tag for the Mac build).
+Version 1.0.0. All on `main`; nothing is pushed from here (Steve
+pushes). Steve pushed the `v1.0.0` tag (2026-11-29), which builds the
+release packages.
 - **Systems:** C64, VIC-20, PET / PET 8032 and C128 (40 and 80 columns),
   each window one system and switchable (System menu, settings kept per
   system; a program stays a program when switching). VIC-20 pixels are
@@ -64,9 +65,10 @@ pushed from here (Steve pushes, and will push a tag for the Mac build).
   Shift+C= incl. Mac Right Option, Windows language-switch popup
   suppressed, Mac font 2 pt smaller). **No Apple silicon machine to test
   on**; it shares the code.
-- **Open items (2026-11-29):** the Mac build is from a tag Steve pushes
-  (the workflow builds on `v*` tags; `Cargo.lock` pins cbm-disk at
-  11bfb5f, its `main`; pin to a tag at release). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
+- **Open items (2026-11-29):** releases are built by the workflow on `v*`
+  tags Steve pushes; cbm-disk is pinned to its tag `v1.0.0` (commit
+  e12b4fe). Check the first release's Mac `Contents/Resources` and Linux
+  `install.sh` font paths. Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
   return), binary-file detection (left as is). Done 2026-11-29 (see git
   log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
   proportions (80-column half width, VIC-20 double), hex view Copy (the
@@ -100,9 +102,9 @@ pushed from here (Steve pushes, and will push a tag for the Mac build).
 ## Related projects
 - **cbm-disk** (`~/Coding/cbm-disk`, github.com/Calab/cbm-disk): Steve's
   crate for D64/D71/D81 images, built for this editor. Link it exactly as
-  Edit Atari links atari-disk: a git dependency (Cargo.lock pins a
-  commit; `cargo update -p cbm-disk` after Steve pushes a change; pin to
-  a tag at release). Its `src/volume.rs` documents the API.
+  Edit Atari links atari-disk: a git dependency pinned to a tag
+  (`tag = "v1.0.0"` in `apps/edit-cbm/Cargo.toml`; for a newer release
+  change the tag, then `cargo update -p cbm-disk`). Its `src/volume.rs` documents the API.
 - **Edit Atari** keeps its own `retro_core`/`retro_sdl`; this project has
   its own copies, maintained separately (Steve's choice). Don't change
   Edit Atari from here.
