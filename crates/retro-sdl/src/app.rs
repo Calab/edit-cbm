@@ -1914,7 +1914,9 @@ impl App {
         let next = (m.charset() + 1) % m.charsets().len();
         let cur = self.editor.doc.cursor();
         let quoted = attrs::in_quotes(m, self.editor.doc.line(cur.line), cur.col);
+        // (The hex view has no cursor: it only switches.)
         if (ctrl || quoted)
+            && self.hex.is_none()
             && let Some(code) = m.charset_code(next)
         {
             self.editor
@@ -3398,6 +3400,7 @@ impl App {
         let checked = match c {
             ToggleWrap => Some(self.config.wrap == WrapMode::Native),
             ToggleLineNumbers => Some(self.config.line_numbers),
+            ToggleHex => Some(self.hex.is_some()),
             SelectSystem(n) => Some(
                 self.system_list
                     .get(usize::from(n))
@@ -3934,7 +3937,12 @@ impl App {
             self.image_action(action);
             return false;
         }
-        if self.hex.is_some() && self.hex_key(k, editor_ctrl, ctx.frame) {
+        // Shift+C= switches the character set in the hex view too.
+        if self.hex.is_some() && self.is_shift_commodore(k, m) {
+            self.shift_commodore(machine_ctrl, layout);
+            return false;
+        }
+        if self.hex.is_some() && self.hex_key(k, editor_ctrl, alt, ctx.frame) {
             self.swallow_text = true;
             return false;
         }

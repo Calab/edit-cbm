@@ -305,7 +305,7 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
         app.hex = Some(0);
     }
     // Keys, as if typed: ^X is Ctrl+X, \n is Enter, { } Ctrl+Left/Right,
-    // [ ] Ctrl+Shift+Left/Right, |x right Ctrl+x, ¬x right Alt+x, § Shift+
+    // [ ] Ctrl+Shift+Left/Right, |x right Ctrl+x, ¬x right Alt+x, ¤x left Alt+x (a menu), § Shift+
     // right Alt (¶ with right Ctrl too), anything else is typed (key down,
     // then its text).
     if let Ok(keys) = std::env::var("RETRO_EDITOR_KEYS") {
@@ -336,13 +336,13 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
                     app.key_down(Keycode::LSHIFT, m, &ctx);
                 }
                 // |x: right Ctrl+x, ¬x: right Alt+x (the CTRL and C= keys).
-                '|' | '¬' => {
+                '|' | '¬' | '¤' => {
                     let k = chars.next().unwrap_or('A').to_ascii_lowercase();
                     let code = Keycode::from_i32(k as i32).unwrap_or(Keycode::A);
-                    let m = if c == '|' {
-                        Mod::RCTRLMOD
-                    } else {
-                        Mod::RALTMOD
+                    let m = match c {
+                        '|' => Mod::RCTRLMOD,
+                        '¬' => Mod::RALTMOD,
+                        _ => Mod::LALTMOD,
                     };
                     app.key_down(code, m, &ctx);
                 }

@@ -118,6 +118,7 @@ impl App {
         &mut self,
         k: sdl2::keyboard::Keycode,
         ctrl: bool,
+        alt: bool,
         f: &crate::app::Frame,
     ) -> bool {
         use sdl2::keyboard::Keycode as K;
@@ -130,11 +131,12 @@ impl App {
             K::PAGEDOWN => self.hex_scroll(page, f),
             K::HOME => self.hex_scroll(isize::MIN / 2, f),
             K::END => self.hex_scroll(isize::MAX / 2, f),
-            // Function keys and Ctrl shortcuts act as usual.
+            // Function keys act as usual.
             K::F1 | K::F2 | K::F3 | K::F4 | K::F5 | K::F6 | K::F7 | K::F8 | K::F9 | K::F10 => {
                 return false;
             }
-            _ if ctrl => return false,
+            // Ctrl shortcuts act as usual; so does Alt+letter, for the menus.
+            _ if ctrl || alt => return false,
             _ => {}
         }
         true
