@@ -78,8 +78,11 @@ pub struct PrintSettings {
     /// Characters per printed row: `Some(n)` for a fixed width (40, as on
     /// the screen), `None` to fill the page.
     pub columns: Option<usize>,
-    /// Character height (and width: they're square), in points.
+    /// Character height, in points.
     pub size: f32,
+    /// Character width as a multiple of the height: 1 (square), a half on
+    /// an 80-column screen, 2 on the VIC-20's, as on the screen.
+    pub aspect: f32,
     /// File name and page number at the top of each page.
     pub header: bool,
     /// Each line's number (counting from 1) left of its first row.
@@ -108,7 +111,7 @@ impl PrintSettings {
     /// The most characters a row can hold at this size.
     pub fn fit_columns(&self) -> usize {
         let (w, _) = self.paper.size();
-        ((w - 2.0 * MARGIN - self.number_width()) / self.size)
+        ((w - 2.0 * MARGIN - self.number_width()) / (self.size * self.aspect))
             .floor()
             .max(1.0) as usize
     }
@@ -222,10 +225,11 @@ pub fn pdf(
             font0 + f,
             &format!(
                 "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 8 8] \
-                 /FontMatrix [0.125 0 0 0.125 0 0] /CharProcs << {} >> \
+                 /FontMatrix [{} 0 0 0.125 0 0] /CharProcs << {} >> \
                  /Encoding << /Type /Encoding /Differences [0 {}] >> \
                  /FirstChar 0 /LastChar 255 /Widths [{}] /Resources << >> \
                  /ToUnicode 4 0 R >>",
+                0.125 * s.aspect,
                 procs.join(" "),
                 names.join(" "),
                 ["8"; 256].join(" ")
@@ -277,6 +281,7 @@ pub fn pdf(
         // string each.
         let size = s.size;
         let left = MARGIN + s.number_width();
+        let cell_w = size * s.aspect;
         let mut underlines = String::new();
         for (i, (_, row)) in rows.iter().enumerate() {
             let base = y - (i + 1) as f32 * size;
@@ -300,16 +305,16 @@ pub fn pdf(
                     "{} rg BT /G{} {size} Tf 1 0 0 1 {:.2} {base:.2} Tm <{hex}> Tj ET\n",
                     rgb(first.ink),
                     font_name((first.set.min(1), first.reverse)),
-                    left + x as f32 * size,
+                    left + x as f32 * cell_w,
                 );
                 x = end;
             }
             // Underlines: the bottom pixel row of the cell.
             for (x, cell) in row.iter().enumerate().filter(|(_, c)| c.underline) {
                 underlines += &format!(
-                    "{} rg {:.2} {base:.2} {size} {:.2} re f\n",
+                    "{} rg {:.2} {base:.2} {cell_w:.2} {:.2} re f\n",
                     rgb(cell.ink),
-                    left + x as f32 * size,
+                    left + x as f32 * cell_w,
                     size / 8.0
                 );
             }
@@ -501,6 +506,7 @@ mod tests {
             paper: Paper::Letter,
             columns,
             size,
+            aspect: 1.0,
             header: true,
             line_numbers: false,
         }
@@ -593,7 +599,7 @@ mod tests {
         assert!(out.contains("0.000 0.000 1.000 rg 0 0 612 792 re f"));
         assert!(out.contains("1.000 0.000 0.000 rg BT /G0 10 Tf"));
         assert!(out.contains("0.000 0.000 0.000 rg BT /G1 10 Tf"));
-        assert!(out.contains(" 10 1.25 re f"));
+        assert!(out.contains(" 10.00 1.25 re f"));
     }
 
     #[test]

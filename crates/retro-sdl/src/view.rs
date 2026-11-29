@@ -610,7 +610,7 @@ impl App {
     fn help_text(&self) -> String {
         // The editor's own shortcuts: Command on macOS, Ctrl elsewhere.
         let shortcuts = if cfg!(target_os = "macos") {
-            "Menus  Option+F / E / O / H (the Option key not used as C=), or F10\n\
+            "Menus  Left Option+F / E / V / S / H, or F10\n\
              \u{2318}N / O / S  New / Open / Save\n\
              \u{21E7}\u{2318}S  Save As\n\
              \u{2318}P  Print to PDF\n\
@@ -629,7 +629,7 @@ impl App {
              Control-click  Right-click menu\n\
              \u{2318},  Preferences\n"
         } else {
-            "Menus  Alt+F / E / O / H (the Alt key not used as C=), or F10\n\
+            "Menus  Left Alt+F / E / V / S / H, or F10\n\
              Ctrl+N / O / S  New / Open / Save\n\
              Ctrl+Shift+S  Save As\n\
              Ctrl+P  Print to PDF\n\
@@ -659,6 +659,7 @@ impl App {
              Shift+F5  Highlight control codes in a colour of their own\n\
              F6  Colour and reverse codes act on the text, or not\n\
              F7 or Shift+C=  Graphics / Mixed case character set\n\
+             F8  Hex view of the bytes Save would write (Esc or F8 closes it)\n\
              F9  Preferences\n\
              F10  Menus\n\
              \n\

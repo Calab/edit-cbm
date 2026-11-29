@@ -44,8 +44,10 @@ const ORDER: [Field; 10] = [
 pub struct View {
     /// 0 = Letter, 1 = A4.
     pub paper: usize,
-    /// 0 = 40 characters, 1 = as wide as the page.
+    /// 0 = the screen's width in characters, 1 = as wide as the page.
     pub width: usize,
+    /// The first choice's label, e.g. "40 characters".
+    pub native: String,
     pub size: u32,
     /// 0 = monochrome, 1 = as the screen.
     pub colour: usize,
@@ -60,7 +62,6 @@ pub struct View {
 }
 
 const PAPERS: [&str; 2] = ["Letter", "A4"];
-const WIDTHS: [&str; 2] = ["40 characters", "As wide as the page"];
 const COLOURS: [&str; 2] = ["Monochrome", "As the screen"];
 const BACKGROUNDS: [&str; 2] = ["White", "Screen colour"];
 const HEADER: &str = "File name and page numbers";
@@ -140,7 +141,7 @@ impl PrintPage {
                 + pad * 5 * (options.len() as i32 - 1)
         };
         let controls_w = choice_w(font, &PAPERS)
-            .max(choice_w(font, &WIDTHS))
+            .max(choice_w(font, &[&v.native, "As wide as the page"]))
             .max(choice_w(font, &COLOURS))
             .max(choice_w(font, &BACKGROUNDS))
             .max(lh * 2 / 3 + pad * 2 + font.measure(HEADER))
@@ -188,7 +189,13 @@ impl PrintPage {
                     ui.choice(Field::Paper, cx, y, &PAPERS, v.paper);
                 }
                 "Line width" => {
-                    ui.choice(Field::Width, cx, y, &WIDTHS, v.width);
+                    ui.choice(
+                        Field::Width,
+                        cx,
+                        y,
+                        &[&v.native, "As wide as the page"],
+                        v.width,
+                    );
                 }
                 "Character size" => {
                     let end = ui.spinner(Field::Size, cx, y, &v.size.to_string(), 2);

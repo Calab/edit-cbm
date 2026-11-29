@@ -2223,8 +2223,9 @@ impl App {
                 _ if go_to => self.go_to_line(layout),
                 _ => self.find_next(!shift, layout),
             },
-            // In the Atari fields Esc is the Atari Esc key, as in the text.
-            Keycode::ESCAPE if !f.is_atari() => self.close_find(),
+            // Esc closes the panel, from the fields too. (The C128's ESC
+            // code is typed there with CTRL+[.)
+            Keycode::ESCAPE => self.close_find(),
             Keycode::BACKSPACE if f == F::LineText => {
                 self.line_text.pop();
             }
@@ -2827,8 +2828,15 @@ impl App {
     fn print_settings(&self) -> PrintSettings {
         PrintSettings {
             paper: self.config.print_paper,
-            columns: (!self.config.print_fill).then_some(40),
+            columns: (!self.config.print_fill).then_some(self.sys.machine.screen_columns()),
             size: self.config.print_size as f32,
+            aspect: if self.sys.machine.narrow_pixels() {
+                0.5
+            } else if self.sys.machine.wide_pixels() {
+                2.0
+            } else {
+                1.0
+            },
             header: self.config.print_header,
             line_numbers: self.config.print_line_numbers,
         }
@@ -2863,6 +2871,7 @@ impl App {
         print_page::View {
             paper: usize::from(self.config.print_paper == Paper::A4),
             width: usize::from(self.config.print_fill),
+            native: format!("{} characters", self.sys.machine.screen_columns()),
             size: self.config.print_size,
             colour: usize::from(self.config.print_colour),
             background: usize::from(self.config.print_screen_paper),
@@ -3375,6 +3384,7 @@ impl App {
         let enabled = match c {
             Undo => self.editor.can_undo(),
             Redo => self.editor.can_redo(),
+            Copy if self.hex.is_some() => true,
             Cut | Copy => self.editor.has_selection(),
             Paste => clipboard.has_clipboard_text(),
             // Only without unsaved changes, which reopening would lose.
@@ -3422,6 +3432,7 @@ impl App {
                     | ZoomIn
                     | ZoomOut
                     | ToggleCharset
+                    | Copy
                     | ToggleWrap
                     | SelectSystem(_)
                     | Quit
@@ -3468,6 +3479,20 @@ impl App {
             }
             Redo => {
                 self.editor.redo(layout);
+            }
+            // In the hex view, Copy takes the whole dump as PETSCII text
+            // (one line to a row), to paste into a document.
+            Copy if self.hex.is_some() => {
+                let lines: Vec<Vec<u8>> = self
+                    .hex_rows(usize::MAX / 2)
+                    .into_iter()
+                    .map(|r| r.codes)
+                    .collect();
+                let s = clipboard::to_text(&lines, self.sys.machine.as_ref());
+                self.message = Some(match ctx.clipboard.set_clipboard_text(&s) {
+                    Ok(()) => format!("Copied the hex view: {} rows", lines.len()),
+                    Err(e) => format!("Clipboard error: {e}"),
+                });
             }
             Cut | Copy => {
                 let text = self.copy_text();

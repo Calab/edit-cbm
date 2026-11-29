@@ -9,38 +9,58 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 `tmp/PLAN.md` and `tmp/SYSTEMS.md` (the agreed plan and every answer
 Steve has given).
 
-## Status (2026-11-28)
-All on `main`, 12 commits (last e0ea1ee); no remote pushed from here.
-- **Built and committed:** C64, VIC-20, PET / PET 8032 and C128 (40
-  and 80 columns), each window one system and switchable (System menu,
-  settings kept per system). Keyboards follow each KERNAL's tables
-  (CTRL = right Ctrl, C= = right Alt; left Alt is the system's). Colour and RVS codes act and can be
-  hidden (Show Codes F5, Act on Codes F6, Highlight Codes Shift+F5,
-  charset F7 or Shift+C=). Tokenized BASIC 1, 2, 4, 7 and Simons' BASIC
-  open and save as PRG, matching VICE / the cartridge byte for byte. The
-  Image Manager works over cbm-disk (D64/D71/D81). Window minimum 704 x
-  600.
-- **Done but not committed:** Export in Commodore terms (Unicode /
-  Standard / ASCII) and Import reading `{$hh}` tags back (unknown
-  characters become `?` and are counted); icons from the C64 ROM's A,
-  Linux and macOS packaging, CI packaging them; full README; new samples
-  per system.
-- **Under way, not committed:** the `LOAD"$"` listing view in the Image
-  Manager ("As LOAD"$" lists" switch; `DiskVolume::listing`,
-  `retro_core::disk::Listing`), checked against a VICE disk in
-  `apps/edit-cbm/tests/data/`.
-- **Fonts (2026-11-28):** keep using the VICE ROMs in `fonts-dev/`
-  (Steve). Ignore `private/` (git-ignored; never commit it or read from
-  it). The program reads fonts at start-up (not built in) from
-  `assets/fonts`, then `assets/fonts/fonts`, then `fonts-dev`
-  (`load_fonts` in `main.rs`, `Model.font_file`); nothing is in
-  `assets/fonts` now, so `fonts-dev` is what's used.
+## Status (2026-11-29)
+All on `main`, 26 commits (last bdeea52), everything committed; nothing
+pushed from here (Steve pushes, and will push a tag for the Mac build).
+- **Systems:** C64, VIC-20, PET / PET 8032 and C128 (40 and 80 columns),
+  each window one system and switchable (System menu, settings kept per
+  system; a program stays a program when switching). VIC-20 pixels are
+  drawn twice as wide, 80-column ones half as wide.
+- **Keyboard:** each KERNAL's tables. CTRL = right Ctrl (either Control
+  key on a Mac; Preferences can leave the left one to macOS); C= = right
+  Alt (or right Option; Preferences can make it AltGr); **left Alt is the
+  system's** (Alt+letter opens menus). CTRL+Space = Shift+Space ($A0);
+  PET: CTRL+Backspace = shifted left arrow ($DF), since desktops take
+  Alt+` and Alt+Space. `RETRO_EDITOR_LOGKEYS=1` prints key events.
+- **BASIC:** tokenized 1, 2, 4, 7 and Simons' BASIC open and save as PRG,
+  matching VICE / the cartridge byte for byte. C128 programs load at
+  $1C01 or $4001 (graphics area); too-big checks for both.
+- **Menus:** File, Edit (with Preferences), View (zoom, columns, line
+  numbers, Show/Highlight/Act on Codes, Fonts, second charset, Hex View
+  F8), System, Help. No Options menu.
+- **Image Manager** over cbm-disk (D64/D71/D81), LOAD"$" listing view;
+  dropping a disk image opens it.
+- **Hex view** (View > Hex View, F8): the buffer as Save would write it,
+  8 bytes a row (4 on the VIC-20), addresses for programs, offsets for
+  text. Read-only; Copy takes the whole dump as PETSCII.
+- **Print to PDF:** monochrome or colour as the screen shows it, white or
+  screen-colour paper (lightness capped on white), codes hidden/shown and
+  highlighted as on screen; 80-column characters print half width and
+  the VIC-20's double width, as on screen.
+- **Other:** Export/Import in Commodore terms, Save As adds the extension,
+  clearer save warnings (a "This file contains:" list), find shows
+  "Not found", icons and Linux/macOS packaging, README.
+- **Fonts:** keep using the VICE ROMs in `fonts-dev/` (Steve). Ignore
+  `private/` (git-ignored; never commit it or read from it). Fonts load
+  at start-up (not built in) from `assets/fonts`, then
+  `assets/fonts/fonts`, then `fonts-dev`. **A release package has no
+  character ROMs**: its characters show as boxes until the user supplies
+  them (README, "Character sets").
 - Third-party sample disks and programs in `samples/C64`, `C128`, `PET`,
-  `VIC-20` stay uncommitted (Steve, 2026-11-28): the repo is public.
-  They're git-ignored; samples of our own go directly in `samples/`. Print ignores colours. `{` `}` and
-  C64 Shift++ have no key. C16/Plus4 maybe later.
+  `VIC-20` stay uncommitted (the repo is public); they're git-ignored.
+  Our own samples go directly in `samples/`. Steve's test PDFs there
+  (`samples/*Colors*.PDF`) are untracked.
+- **Open items (2026-11-29):** the Mac build is from a tag Steve pushes
+  (the workflow builds on `v*` tags; `Cargo.lock` pins cbm-disk at
+  6c3f5e5, while its `main` is now 11bfb5f: `cargo update -p cbm-disk` if
+  wanted). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
+  return), binary-file detection (left as is). Done 2026-11-29 (see git
+  log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
+  proportions (80-column half width, VIC-20 double), hex view Copy (the
+  whole dump as PETSCII, one line a row).
 - Per-topic notes and decisions: `tmp/COLOURS.md`, `MULTISYSTEM.md`,
-  `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`.
+  `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`, `HEXVIEW.md`,
+  `PRINT.md`, `COPYAS.md`.
 
 ## Working with Steve
 - Steve Norton, the author: expert in the 8-bit machines, new to Rust;

@@ -25,6 +25,8 @@
 //!   (CTRL+M is RETURN, as on the C64). With the cursor keys, Home,
 //!   Insert, Delete, Enter, Esc and F1-F8 it inserts their codes instead
 //!   of acting: CTRL+Down is {DOWN}, CTRL+Shift+Home {CLR}, CTRL+F1 {F1}.
+//! * Shift+CTRL with 2, 8 and = types the C64's Shift+@, Shift+* and
+//!   Shift++ graphics ($BA, $C0, $DB), which the PC's shifted keys can't.
 //! * CTRL+Space types Shift+Space ($A0), and on the PET CTRL+Backspace its
 //!   shifted ← ($DF), for desktops that take Alt+Space and Alt+`.
 //! * The C= key (right Alt) types the graphics on the left of
@@ -122,6 +124,17 @@ pub fn pet_graphic(c: char, shift: bool) -> Option<u8> {
         _ => return None,
     };
     Some(key | 0x80)
+}
+
+/// The graphic on a C64 key whose shifted form the PC can't type: Shift+@
+/// ($BA), Shift+* ($C0), Shift++ ($DB), from Shift+CTRL with 2, 8 and =.
+pub fn shifted_graphic(c: char) -> Option<u8> {
+    Some(match c {
+        '2' => 0xBA,
+        '8' => 0xC0,
+        '=' => 0xDB,
+        _ => return None,
+    })
 }
 
 /// CTRL plus a key (its unshifted character) on `model`.
@@ -238,6 +251,14 @@ impl CbmKeyboard {
                 _ => {}
             }
         }
+        // The C64's Shift+@, Shift+* and Shift++ keys, which the PC's
+        // shifted 2, 8 and = can't type (they type @ * +): Shift with CTRL.
+        if let Key::Control(c) = key
+            && mods.shift
+            && let Some(code) = shifted_graphic(c)
+        {
+            return insert(Some(code));
+        }
         if mods.control && !matches!(key, Key::Control(_)) {
             return insert(control_key_code(key, mods.shift));
         }
@@ -319,6 +340,34 @@ mod tests {
         assert_eq!(press(Char('[')), EditAction::Insert(b'['));
         assert_eq!(press(Char('{')), EditAction::None);
         assert_eq!(press(Char('é')), EditAction::None);
+    }
+
+    #[test]
+    fn shifted_at_star_and_plus_come_from_shift_ctrl() {
+        let k = |model: &'static crate::model::Model, key: Key, shift: bool| {
+            CbmKeyboard::new(model).handle(KeyInput {
+                key,
+                mods: Mods {
+                    shift,
+                    control: true,
+                    commodore: false,
+                },
+            })
+        };
+        for model in [
+            &crate::model::C64,
+            &crate::model::VIC20,
+            &crate::model::C128_40,
+        ] {
+            assert_eq!(k(model, Control('2'), true), EditAction::Insert(0xBA));
+            assert_eq!(k(model, Control('8'), true), EditAction::Insert(0xC0));
+            assert_eq!(k(model, Control('='), true), EditAction::Insert(0xDB));
+        }
+        // CTRL alone still types the colour (and CTRL+= its own code).
+        assert_eq!(
+            k(&crate::model::C64, Control('2'), false),
+            EditAction::Insert(0x05)
+        );
     }
 
     #[test]

@@ -300,6 +300,10 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     {
         app.menu.context = Some((x, y));
     }
+    // Test hook: show the hex view.
+    if std::env::var_os("RETRO_EDITOR_HEX").is_some() {
+        app.hex = Some(0);
+    }
     // Keys, as if typed: ^X is Ctrl+X, \n is Enter, { } Ctrl+Left/Right,
     // [ ] Ctrl+Shift+Left/Right, |x right Ctrl+x, ¬x right Alt+x, § Shift+
     // right Alt (¶ with right Ctrl too), anything else is typed (key down,
@@ -381,10 +385,6 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     if let Ok(text) = std::env::var("RETRO_EDITOR_FIND") {
         let frame = app.frame(canvas.output_size()?);
         app.test_open_find(&text, &frame.layout);
-    }
-    // Test hook: show the hex view.
-    if std::env::var_os("RETRO_EDITOR_HEX").is_some() {
-        app.hex = Some(0);
     }
     // Files to drop, separated as in PATH (':' or ';').
     if let Some(paths) = std::env::var_os("RETRO_EDITOR_DROP") {
