@@ -43,8 +43,7 @@ characters show as boxes unless you supply a character ROM (see
     CTRL+1-8 and C=+1-8 type the colours, CTRL+9 and 0 RVS ON and OFF,
     C=+letter the graphics. **Left Alt** is always left to the system
     (Alt+letter opens the menus). Keyboards where right Alt is AltGr, and
-    types characters, can turn the C= key off: Options > Right Alt is C=
-    Key (or Preferences). On a Mac, CTRL is either Control key (laptops
+    types characters, can turn the C= key off in Edit > Preferences. On a Mac, CTRL is either Control key (laptops
     have no right one; Preferences can leave the left one to macOS) and C=
     is the right Option key. A PC laptop with
     no right Ctrl can't type CTRL codes from its own keyboard.
@@ -81,7 +80,7 @@ characters show as boxes unless you supply a character ROM (see
 
 The 80-column screens draw each character's full 8x8 pixels at half the
 width. Each system keeps its own colours, character set, fonts and
-line-length warning (Options > Preferences).
+line-length warning (Edit > Preferences).
 
 ## File types
 

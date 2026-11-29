@@ -50,10 +50,6 @@ pub enum Command {
     ZoomIn,
     ZoomOut,
     Fonts,
-    /// The right Alt key: the C= key, or AltGr.
-    ToggleRightAlt,
-    /// Mac: the left Control key is a CTRL key too.
-    ToggleLeftControl,
     Preferences,
     ToggleCharset,
     KeyHelp,
@@ -187,17 +183,6 @@ pub fn menus(
             },
         },
         Menu {
-            title: "&Options",
-            items: {
-                let mut v = vec![item("Right &Alt is C= Key", "", ToggleRightAlt)];
-                if cfg!(target_os = "macos") {
-                    v.push(item("&Left Side CONTROL Key", "", ToggleLeftControl));
-                }
-                v.extend([SEP, item("&Preferences...", "Ctrl+,", Preferences)]);
-                v
-            },
-        },
-        Menu {
             title: "&System",
             items: systems
                 .iter()
@@ -229,6 +214,8 @@ pub fn menus(
         item("Find Pre&vious", "Shift+F3", FindPrevious),
         item("R&eplace...", "Ctrl+H", Replace),
         item("&Go to Line...", "Ctrl+G", GoToLine),
+        SEP,
+        item("Preference&s...", "Ctrl+,", Preferences),
     ]);
     if !images {
         m[0].items

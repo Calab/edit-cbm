@@ -3393,8 +3393,6 @@ impl App {
             ToggleShowCodes => Some(self.config.show_codes),
             ToggleActOnCodes => Some(self.config.act_on_codes),
             ToggleHighlightCodes => Some(self.config.highlight_codes),
-            ToggleRightAlt => Some(self.config.right_alt_cbm),
-            ToggleLeftControl => Some(self.config.left_control),
             ToggleCharset => Some(self.sys.machine.charset() != 0),
             _ => None,
         };
@@ -3545,28 +3543,6 @@ impl App {
             }
             ZoomIn => self.set_scale(self.config.scale as i32 + 1),
             ZoomOut => self.set_scale(self.config.scale as i32 - 1),
-            ToggleLeftControl => {
-                self.config.left_control = !self.config.left_control;
-                self.message = Some(
-                    if self.config.left_control {
-                        "The left Control key is a CTRL key"
-                    } else {
-                        "The left Control key is left to macOS"
-                    }
-                    .into(),
-                );
-            }
-            ToggleRightAlt => {
-                self.config.right_alt_cbm = !self.config.right_alt_cbm;
-                self.message = Some(
-                    if self.config.right_alt_cbm {
-                        "Right Alt is the C= key"
-                    } else {
-                        "Right Alt types characters (AltGr)"
-                    }
-                    .into(),
-                );
-            }
             ToggleCharset => {
                 self.set_charset(self.sys.machine.charset() + 1);
                 let m = &self.sys.machine;
