@@ -139,31 +139,32 @@ The disk images are handled by
 
 ## Character sets
 
-No Commodore character set is built into the program yet. Until one is,
-characters are drawn as boxes, unless you give the editor character ROMs you
-own:
+Characters are drawn from the **Pet Me** fonts by Kreative Software
+(`assets/fonts/Pet-Me`: Pet Me 64 for the C64, Pet Me 128 for the C128,
+Pet Me for the PET and VIC-20). They are outline fonts, drawn at 8 pixels
+into the 8 x 8 bitmaps the editor uses, which gives exactly the
+machines' own shapes. They are not covered by Edit CBM's licence: see
+`FreeLicense.txt` in that folder. Release packages carry them.
 
-- **View > Fonts** loads a character ROM file for each set (a 4096-byte
-  C64 or C128 ROM, or a 2048-byte PET ROM).
-- **Character ROM files in `assets/fonts`** (or `assets/fonts/fonts`)
-  beside the program, or in a folder above it, are loaded at start-up:
-  `C64.bin`, `VIC20.bin`, `PET.bin` and `C128.bin`. A longer file gives
-  its first part (the first 4096 bytes of the C128's 8K ROM, the first
-  2048 of a 4K PET ROM).
-- **For development**, ROM files in a `fonts-dev` folder beside the program
-  (or in the folder above it) are loaded at start-up, for example from
-  VICE:
+You can use other character sets instead:
 
-  ```
-  mkdir -p fonts-dev
-  cp /usr/share/vice/C64/chargen-901225-01.bin fonts-dev/c64-chargen.bin
-  cp /usr/share/vice/VIC20/chargen-901460-03.bin fonts-dev/vic20-chargen.bin
-  cp /usr/share/vice/PET/characters-2.901447-10.bin fonts-dev/pet-chargen.bin
-  head -c 4096 /usr/share/vice/C128/chargen-390059-01.bin > fonts-dev/c128-chargen.bin
-  ```
+- **View > Fonts** loads a font file for each set: a **bitmap** character
+  ROM or your own character set (4096 bytes for a C64, VIC-20 or C128,
+  2048 for a PET; 1024 bytes gives one set's characters), or a **TrueType
+  or OpenType font** laid out as Pet Me is (128 characters for each set,
+  in screen-code order, at U+E000 and U+E100; the PET's second set is at
+  U+E080 and the VIC-20's are at U+E200 and U+E300). Bitmap files are the
+  easy way to make your own set with a character editor such as VChar64.
+- **Your own bitmap files in the settings folder** are loaded at start-up
+  after Pet Me, replacing it: `C64.bin`, `VIC20.bin`, `PET.bin` and
+  `C128.bin` (a longer file gives its first part: the first 4096 bytes of
+  the C128's 8K ROM, the first 2048 of a 4K PET ROM). The settings folder
+  is `~/.config/edit-cbm` on Linux, `%APPDATA%\edit-cbm` on Windows and
+  `~/Library/Application Support/edit-cbm` on a Mac.
 
-  `fonts-dev` is git-ignored: the ROMs are Commodore's and must never be
-  committed or built into the program.
+The program looks for the Pet Me fonts (`assets/fonts/Pet-Me`) beside itself, in a folder above it,
+in a Mac app's `Contents/Resources`, or (on Linux, after `install.sh`) in
+`~/.local/share/edit-cbm`.
 
 ## Installing
 
@@ -209,11 +210,12 @@ Windows and macOS (Apple Silicon and Intel) packages on every push; pushing
 a version tag such as `v1.0.0` also publishes them as a GitHub Release.
 
 The icons in `assets/icons` (PNG sizes, `.ico` for Windows, `.icns` for
-macOS) are the C64's `A` in its power-on colours, made with:
+macOS) are the C64's `A` in its power-on colours, already made and committed. To make them again (the result is the same
+as Pet Me 64's `A`):
 
 ```
-cargo run -p fontgen -- icon fonts-dev/c64-chargen.bin 01 2E2C9B 706DEB \
-    assets/icons/edit-cbm
+cargo run -p fontgen -- build assets/fonts/Pet-Me/PetMe64.ttf E000 128 c64.bin
+cargo run -p fontgen -- icon c64.bin 01 2E2C9B 706DEB assets/icons/edit-cbm
 ```
 
 ### Developing in VS Code

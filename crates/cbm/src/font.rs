@@ -37,6 +37,47 @@ pub fn set_from_rom(file: &[u8], charset: usize, reversed: bool) -> Result<Vec<u
     Ok(file[start..start + SET_SIZE].to_vec())
 }
 
+/// Is this an outline font file (TrueType or OpenType) rather than a
+/// bitmap character ROM? Character ROMs are 1024, 2048 or 4096 bytes, so
+/// the file's first four bytes tell them apart.
+pub fn is_outline_font(file: &[u8]) -> bool {
+    file.len() > 4096 && matches!(&file[..4], [0, 1, 0, 0] | b"true" | b"OTTO" | b"ttcf")
+}
+
+/// The glyphs of one character set drawn from an outline font: 128 glyphs
+/// of 8 bytes, as `set_from_rom` gives, taking screen code `n` from code
+/// point `first + n`. Each is drawn 8 pixels high and kept where it
+/// falls on an 8 x 8 grid, pixels on where the coverage is over half (a
+/// pixel font such as Pet Me comes out exactly). A code point the font
+/// lacks is left blank.
+pub fn set_from_outline(file: &[u8], first: u32) -> Result<Vec<u8>, String> {
+    let font = fontdue::Font::from_bytes(file, fontdue::FontSettings::default())
+        .map_err(|e| format!("not a usable font file ({e})"))?;
+    let ascent = font
+        .horizontal_line_metrics(8.0)
+        .map_or(7, |m| m.ascent.round() as i32);
+    let mut set = vec![0u8; SET_SIZE];
+    for n in 0..128u32 {
+        let Some(c) = char::from_u32(first + n) else {
+            continue;
+        };
+        if font.lookup_glyph_index(c) == 0 {
+            continue;
+        }
+        let (m, bitmap) = font.rasterize(c, 8.0);
+        let top = ascent - m.height as i32 - m.ymin;
+        for y in 0..m.height {
+            for x in 0..m.width {
+                let (px, py) = (x as i32 + m.xmin, y as i32 + top);
+                if bitmap[y * m.width + x] > 127 && (0..8).contains(&px) && (0..8).contains(&py) {
+                    set[n as usize * 8 + py as usize] |= 0x80 >> px;
+                }
+            }
+        }
+    }
+    Ok(set)
+}
+
 /// The glyph for screen code `s` (bit 7 = reversed) in `set`.
 pub fn glyph(set: &[u8], s: u8) -> [u8; 8] {
     let i = usize::from(s & 0x7F) * 8;
@@ -67,6 +108,52 @@ mod tests {
         pet[1024] = 0x55;
         assert_eq!(set_from_rom(&pet, 1, false).unwrap()[0], 0x55);
         assert_eq!(set_from_rom(&pet, 0, false).unwrap()[0], 0);
+    }
+
+    const PETME64: &[u8] = include_bytes!("../../../assets/fonts/Pet-Me/PetMe64.ttf");
+    const PETME: &[u8] = include_bytes!("../../../assets/fonts/Pet-Me/PetMe.ttf");
+
+    #[test]
+    fn outline_fonts_are_told_from_roms() {
+        assert!(is_outline_font(PETME64));
+        assert!(!is_outline_font(&[0u8; 4096]));
+        assert!(!is_outline_font(&[0, 1, 0, 0, 0, 0]));
+    }
+
+    #[test]
+    fn pet_me_draws_the_c64_set() {
+        let graphics = set_from_outline(PETME64, 0xE000).unwrap();
+        assert_eq!(graphics.len(), SET_SIZE);
+        // Screen code 1 is A; 0 is @ (C64 ROM).
+        assert_eq!(
+            glyph(&graphics, 1),
+            [0x18, 0x3C, 0x66, 0x7E, 0x66, 0x66, 0x66, 0]
+        );
+        assert_eq!(
+            glyph(&graphics, 0),
+            [0x3C, 0x66, 0x6E, 0x6E, 0x60, 0x62, 0x3C, 0]
+        );
+        assert_eq!(glyph(&graphics, 0x20), [0; 8]);
+        let mixed = set_from_outline(PETME64, 0xE100).unwrap();
+        // Mixed case: screen code 1 is a lower case a.
+        assert_eq!(glyph(&mixed, 1), [0, 0, 0x3C, 0x06, 0x3E, 0x66, 0x3E, 0]);
+    }
+
+    #[test]
+    fn pet_me_draws_the_vic20_pound() {
+        // Screen code $1C: the VIC-20's pound, where the PET has a backslash.
+        let vic = set_from_outline(PETME, 0xE200).unwrap();
+        assert_eq!(
+            glyph(&vic, 0x1C),
+            [0x0C, 0x10, 0x10, 0x3C, 0x10, 0x70, 0x6E, 0]
+        );
+        let pet = set_from_outline(PETME, 0xE000).unwrap();
+        assert_ne!(glyph(&pet, 0x1C), glyph(&vic, 0x1C));
+    }
+
+    #[test]
+    fn a_bad_outline_font_is_an_error() {
+        assert!(set_from_outline(&[1, 2, 3, 4, 5], 0xE000).is_err());
     }
 
     #[test]

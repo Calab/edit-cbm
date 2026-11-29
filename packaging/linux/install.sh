@@ -11,6 +11,9 @@ for size in 16 32 48 64 128 256 512; do
     mkdir -p "$dir"
     install -m 644 "icons/edit-cbm-$size.png" "$dir/edit-cbm.png"
 done
+# The Pet Me fonts the characters are drawn from.
+mkdir -p "$data/edit-cbm/assets/fonts"
+cp -r assets/fonts/Pet-Me "$data/edit-cbm/assets/fonts/"
 sed "s|^Exec=edit-cbm|Exec=$HOME/.local/bin/edit-cbm|" edit-cbm.desktop \
     > "$data/applications/edit-cbm.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" || true

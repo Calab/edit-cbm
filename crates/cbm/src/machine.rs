@@ -37,9 +37,8 @@ impl Cbm {
     }
 
     /// Use a character ROM (Graphics then Mixed case: 4096 bytes, or the
-    /// PET's 2048) as the built-in sets. For development only: the ROM is
-    /// Commodore's, so it is read from a file when the program starts,
-    /// never built in.
+    /// PET's 2048) as the built-in sets. The ROM is Commodore's, so it is
+    /// read from a file the user supplies, never built in.
     pub fn set_builtin_rom(&mut self, rom: &[u8]) -> Result<(), String> {
         let size = self.rom_size();
         if rom.len() != size {
@@ -51,6 +50,14 @@ impl Cbm {
         }
         for (i, set) in self.builtin.iter_mut().enumerate() {
             *set = font::set_from_rom(rom, i, self.model.rom_reversed)?;
+        }
+        Ok(())
+    }
+
+    /// Use an outline font (Pet Me's layout) as the built-in sets.
+    pub fn set_builtin_outline(&mut self, file: &[u8]) -> Result<(), String> {
+        for (i, set) in self.builtin.iter_mut().enumerate() {
+            *set = font::set_from_outline(file, self.model.ttf_sets[i])?;
         }
         Ok(())
     }
@@ -156,8 +163,15 @@ impl Machine for Cbm {
     fn load_font(&mut self, charset: usize, file: Option<&[u8]>) -> Result<(), String> {
         let slot = self.fonts.get_mut(charset).ok_or("no such character set")?;
         let reversed = self.model.rom_reversed;
+        let first = self.model.ttf_sets[charset.min(MIXED_CASE)];
         *slot = file
-            .map(|f| font::set_from_rom(f, charset, reversed))
+            .map(|f| {
+                if font::is_outline_font(f) {
+                    font::set_from_outline(f, first)
+                } else {
+                    font::set_from_rom(f, charset, reversed)
+                }
+            })
             .transpose()?;
         Ok(())
     }

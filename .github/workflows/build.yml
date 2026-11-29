@@ -72,6 +72,10 @@ jobs:
           mkdir -p "$dir/fonts"
           cp LICENSE README.md apps/edit-cbm/THIRD_PARTY.txt "$dir/"
           cp assets/fonts/ui/OFL.txt "$dir/fonts/Noto Sans OFL.txt"
+          # The Pet Me fonts the characters are drawn from, with their licence.
+          cp assets/fonts/Pet-Me/FreeLicense.txt "$dir/fonts/Pet Me FreeLicense.txt"
+          mkdir -p "$dir/assets/fonts"
+          cp -r assets/fonts/Pet-Me "$dir/assets/fonts/"
           case "${{ runner.os }}" in
             Linux)
               cp target/release/edit-cbm "$dir/"
@@ -92,6 +96,9 @@ jobs:
               mkdir -p "$app/MacOS" "$app/Resources"
               cp target/release/edit-cbm "$app/MacOS/"
               cp assets/icons/edit-cbm.icns "$app/Resources/"
+              mkdir -p "$app/Resources/assets/fonts"
+              cp -r assets/fonts/Pet-Me "$app/Resources/assets/fonts/"
+              rm -rf "$dir/assets"
               sed -e "s/MACOS_MIN/$MACOSX_DEPLOYMENT_TARGET/g" -e "s/VERSION/$version/g" \
                 packaging/macos/Info.plist > "$app/Info.plist"
               # Ad-hoc signature (not notarized): macOS still asks the

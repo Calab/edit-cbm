@@ -40,20 +40,25 @@ pushed from here (Steve pushes, and will push a tag for the Mac build).
 - **Other:** Export/Import in Commodore terms, Save As adds the extension,
   clearer save warnings (a "This file contains:" list), find shows
   "Not found", icons and Linux/macOS packaging, README.
-- **Fonts:** keep using the VICE ROMs in `fonts-dev/` (Steve). Ignore
-  `private/` (git-ignored; never commit it or read from it). Fonts load
-  at start-up (not built in) from `assets/fonts`, then
-  `assets/fonts/fonts`, then `fonts-dev`. **A release package has no
-  character ROMs**: its characters show as boxes until the user supplies
-  them (README, "Character sets").
+- **Fonts:** characters are the **Pet Me** TTFs (Kreative Software, free
+  use licence, `assets/fonts/Pet-Me`: PetMe64, PetMe128, PetMe), rasterized
+  at 8 px when the program starts (`font::set_from_outline`; per-model
+  `ttf_file`/`ttf_sets`, matching the VICE ROMs byte for byte). Load
+  order: Pet Me, then the user's own bitmap `C64.bin`, `VIC20.bin`,
+  `PET.bin`, `C128.bin` in the settings folder (replaces it); boxes if
+  neither. View > Fonts takes bitmap ROMs and Pet Me-layout
+  TTF/OTF. Packages ship the fonts and `FreeLicense.txt` (not GPL; they
+  may not be modified). `fonts-dev` is no longer read (still git-ignored).
+  Icons are in `assets/icons` (regenerating from Pet Me 64 gives identical
+  files; README says how). Ignore `private/` (git-ignored; never commit or
+  read it). Plan: `tmp/FONTS.md`.
 - Third-party sample disks and programs in `samples/C64`, `C128`, `PET`,
   `VIC-20` stay uncommitted (the repo is public); they're git-ignored.
   Our own samples go directly in `samples/`. Steve's test PDFs there
   (`samples/*Colors*.PDF`) are untracked.
 - **Open items (2026-11-29):** the Mac build is from a tag Steve pushes
   (the workflow builds on `v*` tags; `Cargo.lock` pins cbm-disk at
-  11bfb5f, its `main`; pin to a tag at release). Fonts are the main
-  open question (release packages have no character ROMs). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
+  11bfb5f, its `main`; pin to a tag at release). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
   return), binary-file detection (left as is). Done 2026-11-29 (see git
   log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
   proportions (80-column half width, VIC-20 double), hex view Copy (the

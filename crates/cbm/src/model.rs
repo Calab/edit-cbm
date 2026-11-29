@@ -46,8 +46,11 @@ pub struct Model {
     pub vdc: bool,
     /// The file formats it reads and writes.
     pub formats: &'static [&'static dyn FileFormat],
-    /// The character ROM's name in `fonts-dev`.
-    pub rom_file: &'static str,
+    /// The Pet Me font file for this model (in `assets/fonts/Pet-Me`), and
+    /// the code point of the first of each character set's 128 glyphs in
+    /// it (Graphics, Mixed case).
+    pub ttf_file: &'static str,
+    pub ttf_sets: [u32; 2],
     /// The character set file's name in `assets/fonts`.
     pub font_file: &'static str,
     /// The colours, and functions for the colour picker.
@@ -83,7 +86,8 @@ pub static C64: Model = Model {
     fixed_colours: false,
     vdc: false,
     formats: crate::C64_FORMATS,
-    rom_file: "c64-chargen.bin",
+    ttf_file: "PetMe64.ttf",
+    ttf_sets: [0xE000, 0xE100],
     font_file: "C64.bin",
     colours: &palette::C64,
     rgb: palette::c64_rgb,
@@ -110,7 +114,8 @@ pub static VIC20: Model = Model {
     fixed_colours: false,
     vdc: false,
     formats: crate::VIC20_FORMATS,
-    rom_file: "vic20-chargen.bin",
+    ttf_file: "PetMe.ttf",
+    ttf_sets: [0xE200, 0xE300],
     font_file: "VIC20.bin",
     colours: &palette::VIC20,
     rgb: palette::vic20_rgb,
@@ -139,7 +144,8 @@ const PET_40: Model = Model {
     fixed_colours: true,
     vdc: false,
     formats: crate::PET_FORMATS,
-    rom_file: "pet-chargen.bin",
+    ttf_file: "PetMe.ttf",
+    ttf_sets: [0xE000, 0xE080],
     font_file: "PET.bin",
     colours: &palette::PET,
     rgb: palette::pet_rgb,
@@ -180,7 +186,8 @@ const C128_40_MODEL: Model = Model {
     fixed_colours: false,
     vdc: false,
     formats: crate::C128_FORMATS,
-    rom_file: "c128-chargen.bin",
+    ttf_file: "PetMe128.ttf",
+    ttf_sets: [0xE000, 0xE100],
     font_file: "C128.bin",
     colours: &palette::C64,
     rgb: palette::c64_rgb,

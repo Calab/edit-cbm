@@ -349,10 +349,10 @@ const PET_HELP: &[&str] = &[
 const COPYRIGHT_YEAR: &str = "2026";
 const COPYRIGHT_HOLDER: &str = "Steve Norton";
 
-/// Where the program looks for character ROMs (see `load_fonts`).
-const FONTS: &str = "assets/fonts";
-const FONTS_SUB: &str = "assets/fonts/fonts";
-const DEV_FONTS: &str = "fonts-dev";
+/// Where the program looks for character sets (see `load_fonts`).
+/// The program's id: its settings folder and desktop name.
+const APP_ID: &str = "edit-cbm";
+const PET_ME: &str = "assets/fonts/Pet-Me";
 
 /// The authors from Cargo.toml, as "A and B" (or "A, B and C").
 fn authors() -> String {
@@ -410,10 +410,13 @@ fn licensing() -> String {
          \n\
          COMMODORE CHARACTER SETS\n\
          \n\
-         No Commodore character set is built into this program yet. \
-         Characters are drawn as boxes unless a character ROM file is \
-         found in an \"{FONTS}\" or \"{DEV_FONTS}\" folder beside the \
-         program, or is chosen in View > Fonts.\n\
+         The characters are drawn from the Pet Me fonts by Kreative \
+         Software (Pet Me, Pet Me 64 and Pet Me 128), which come in the \
+         \"{PET_ME}\" folder beside the program, with their licence. \
+         They are not covered by this program's licence. Your own bitmap \
+         character set files (C64.bin, VIC20.bin, PET.bin, C128.bin) in the \
+         folder where the settings are kept, or chosen in View > Fonts, \
+         are used instead.\n\
          \n\
          INTERFACE FONT\n\
          \n\
@@ -438,36 +441,52 @@ fn licensing() -> String {
 }
 
 /// A folder beside the program, or in a folder above it (the workspace,
-/// for `target/debug/edit-cbm`).
+/// for `target/debug/edit-cbm`), or in the Mac app's `Resources`, or where
+/// the Linux installer puts the program's data (`~/.local/share/edit-cbm`).
 fn find_dir(name: &Path) -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+        .map(|d| d.join("edit-cbm").join(name));
     exe.ancestors()
         .skip(1)
         .take(4)
-        .map(|d| d.join(name))
+        .flat_map(|d| [d.join(name), d.join("Resources").join(name)])
+        .chain(data)
         .find(|d| d.is_dir())
 }
 
-/// The model's character ROM, read when the program starts (never built
-/// in): its file in `assets/fonts` (or `assets/fonts/fonts`), else in
-/// `fonts-dev`. A longer file (the C128's 8K ROM, the 4K PET ROM) gives
-/// its first part. Without either, the placeholder boxes are drawn.
+/// The model's character sets, read when the program starts (never built
+/// in): its Pet Me font in `assets/fonts/Pet-Me`, then the user's own
+/// bitmap character set, if its file (`font_file`, such as `C64.bin`) is
+/// in the folder where the settings are kept, which replaces it. A longer
+/// file (the C128's 8K ROM, the 4K PET ROM) gives its first part. Without
+/// either, the placeholder boxes are drawn.
 fn load_fonts(m: &mut Cbm) {
     let model = m.model();
-    let places = [
-        (Path::new(FONTS), model.font_file),
-        (Path::new(FONTS_SUB), model.font_file),
-        (Path::new(DEV_FONTS), model.rom_file),
-    ];
-    for (dir, file) in places {
-        let Some(rom) = find_dir(dir).and_then(|d| std::fs::read(d.join(file)).ok()) else {
-            continue;
-        };
-        let rom = &rom[..rom.len().min(m.rom_size())];
-        match m.set_builtin_rom(rom) {
-            Ok(()) => return,
-            Err(e) => eprintln!("edit-cbm: {}: {e}", dir.join(file).display()),
+    if let Some(path) = find_dir(Path::new(PET_ME)).map(|d| d.join(model.ttf_file)) {
+        match std::fs::read(&path) {
+            Ok(file) => {
+                if let Err(e) = m.set_builtin_outline(&file) {
+                    eprintln!("edit-cbm: {}: {e}", path.display());
+                }
+            }
+            Err(e) => eprintln!("edit-cbm: {}: {e}", path.display()),
         }
+    }
+    let Some(path) =
+        retro_sdl::Config::path(APP_ID).and_then(|p| p.parent().map(|d| d.join(model.font_file)))
+    else {
+        return;
+    };
+    let Ok(rom) = std::fs::read(&path) else {
+        return;
+    };
+    let rom = &rom[..rom.len().min(m.rom_size())];
+    if let Err(e) = m.set_builtin_rom(rom) {
+        eprintln!("edit-cbm: {}: {e}", path.display());
     }
 }
 
@@ -514,7 +533,7 @@ fn main() -> ExitCode {
     let file = std::env::args_os().nth(1).map(PathBuf::from);
     let spec = AppSpec {
         title: "Edit CBM",
-        app_id: "edit-cbm",
+        app_id: APP_ID,
         systems: vec![
             system(&model::C64, C64_HELP),
             system(&model::VIC20, VIC20_HELP),

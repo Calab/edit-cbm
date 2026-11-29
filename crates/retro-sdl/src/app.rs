@@ -914,7 +914,10 @@ impl App {
             FileJobKind::Font(i) => {
                 let mut d = rfd::FileDialog::new()
                     .set_title("Font")
-                    .add_filter("Atari fonts (.fnt)", &["fnt", "FNT"])
+                    .add_filter(
+                        "Character sets (.bin .ttf .otf)",
+                        &["bin", "BIN", "rom", "ROM", "ttf", "TTF", "otf", "OTF"],
+                    )
                     .add_filter("All files", &["*"]);
                 // Start beside the font in use, if it's a file; else in
                 // the fonts that come with the program.
