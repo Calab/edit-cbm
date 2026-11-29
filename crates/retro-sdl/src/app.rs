@@ -1916,6 +1916,7 @@ impl App {
     /// also type the code that switches to it ($0E Mixed case, $8E
     /// Graphics on the Commodores), as a program would PRINT it.
     fn shift_commodore(&mut self, ctrl: bool, layout: &Layout) {
+        crate::os_keys::keep_alt_shift_for_the_editor();
         let m = self.sys.machine.as_ref();
         let next = (m.charset() + 1) % m.charsets().len();
         let cur = self.editor.doc.cursor();
