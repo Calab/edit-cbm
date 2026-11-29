@@ -52,6 +52,8 @@ pub enum Command {
     Fonts,
     /// The right Alt key: the C= key, or AltGr.
     ToggleRightAlt,
+    /// Mac: the left Control key is a CTRL key too.
+    ToggleLeftControl,
     Preferences,
     ToggleCharset,
     KeyHelp,
@@ -118,7 +120,7 @@ const SEP: Item = Item {
 };
 
 /// The menus. `alt_charset` names the machine's second character set, if
-/// it has one, for a toggle in the Options menu; `images` adds the disk
+/// it has one, for a toggle in the View menu; `images` adds the disk
 /// image items to the File menu; `systems` (id, name) fill the System
 /// menu; `columns` is the system's native width. In labels, `&` marks the hot key (underlined; pressing it chooses
 /// the item while the menu is open).
@@ -159,27 +161,41 @@ pub fn menus(
         },
         Menu {
             title: "&View",
-            items: vec![item("&Hex View", "F8", ToggleHex)],
+            items: {
+                let mut v = vec![
+                    item("Zoom &In", "Ctrl++", ZoomIn),
+                    item("Zoom &Out", "Ctrl+-", ZoomOut),
+                    SEP,
+                    Item {
+                        label: std::borrow::Cow::Owned(format!("&{columns} Columns")),
+                        ..item("", "F4", ToggleWrap)
+                    },
+                    item("&Line Numbers", "", ToggleLineNumbers),
+                    SEP,
+                    item("Show &Codes", "F5", ToggleShowCodes),
+                    item("&Highlight Codes", "Shift+F5", ToggleHighlightCodes),
+                    item("Act on Co&des", "F6", ToggleActOnCodes),
+                    SEP,
+                    item("Fo&nts...", "", Fonts),
+                ];
+                // The machine's second character set, if it has one.
+                if let Some(label) = alt_charset {
+                    v.push(item(label, "F7", ToggleCharset));
+                }
+                v.extend([SEP, item("He&x View", "F8", ToggleHex)]);
+                v
+            },
         },
         Menu {
             title: "&Options",
-            items: vec![
-                Item {
-                    label: std::borrow::Cow::Owned(format!("&{columns} Columns")),
-                    ..item("", "F4", ToggleWrap)
-                },
-                item("&Line Numbers", "", ToggleLineNumbers),
-                item("Show &Codes", "F5", ToggleShowCodes),
-                item("&Highlight Codes", "Shift+F5", ToggleHighlightCodes),
-                item("Act on Co&des", "F6", ToggleActOnCodes),
-                item("Zoom &In", "Ctrl++", ZoomIn),
-                item("Zoom &Out", "Ctrl+-", ZoomOut),
-                SEP,
-                item("Right &Alt is C= Key", "", ToggleRightAlt),
-                SEP,
-                item("Fo&nts...", "", Fonts),
-                item("&Preferences...", "Ctrl+,", Preferences),
-            ],
+            items: {
+                let mut v = vec![item("Right &Alt is C= Key", "", ToggleRightAlt)];
+                if cfg!(target_os = "macos") {
+                    v.push(item("&Left Side CONTROL Key", "", ToggleLeftControl));
+                }
+                v.extend([SEP, item("&Preferences...", "Ctrl+,", Preferences)]);
+                v
+            },
         },
         Menu {
             title: "&System",
@@ -205,9 +221,6 @@ pub fn menus(
             ],
         },
     ];
-    if let Some(label) = alt_charset {
-        m[3].items.insert(5, item(label, "F7", ToggleCharset));
-    }
     // Find and Go to Line, in the Edit menu only (not the right-click one).
     m[1].items.extend([
         SEP,

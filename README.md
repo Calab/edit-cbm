@@ -63,7 +63,7 @@ characters show as boxes unless you supply a character ROM (see
   1581 partitions too, with their file types; make new images.
 - 40 columns (22 on the VIC-20, 80 on the PET 8032 and C128 80), or
   wrapping at the window width (F4).
-- Line numbers beside the screen (Options > Line Numbers), a line-length
+- Line numbers beside the screen (View > Line Numbers), a line-length
   warning at the screen editor's logical line, Find and Replace, Go to
   Line, Print to PDF (monochrome, or in the screen's colours on white
   or the screen's background), undo and redo, and copy and paste with the PC.
@@ -144,7 +144,7 @@ No Commodore character set is built into the program yet. Until one is,
 characters are drawn as boxes, unless you give the editor character ROMs you
 own:
 
-- **Options > Fonts** loads a character ROM file for each set (a 4096-byte
+- **View > Fonts** loads a character ROM file for each set (a 4096-byte
   C64 or C128 ROM, or a 2048-byte PET ROM).
 - **Character ROM files in `assets/fonts`** (or `assets/fonts/fonts`)
   beside the program, or in a folder above it, are loaded at start-up:

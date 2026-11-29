@@ -407,7 +407,7 @@ fn licensing() -> String {
          No Commodore character set is built into this program yet. \
          Characters are drawn as boxes unless a character ROM file is \
          found in an \"{FONTS}\" or \"{DEV_FONTS}\" folder beside the \
-         program, or is chosen in Options > Fonts.\n\
+         program, or is chosen in View > Fonts.\n\
          \n\
          INTERFACE FONT\n\
          \n\

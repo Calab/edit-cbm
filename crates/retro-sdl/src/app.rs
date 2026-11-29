@@ -182,7 +182,7 @@ pub struct App {
     /// Files this window opened or saved, most recent first, for the
     /// recent files list.
     opened: Vec<String>,
-    /// The Options menu's character set item, for rebuilding the menus.
+    /// The View menu's character set item, for rebuilding the menus.
     alt_charset: Option<&'static str>,
     /// The file's modification time and size when last read or written,
     /// to notice another program changing it. For a file in a disk image,
@@ -279,7 +279,7 @@ impl App {
         let charset = config.charset.min(sys.machine.charsets().len() - 1);
         sys.machine.set_charset(charset);
         sys.keyboard.set_charset(charset);
-        // The Options menu toggles the second character set, if any.
+        // The View menu toggles the second character set, if any.
         let alt_charset = sys
             .machine
             .charsets()
@@ -3394,6 +3394,7 @@ impl App {
             ToggleActOnCodes => Some(self.config.act_on_codes),
             ToggleHighlightCodes => Some(self.config.highlight_codes),
             ToggleRightAlt => Some(self.config.right_alt_cbm),
+            ToggleLeftControl => Some(self.config.left_control),
             ToggleCharset => Some(self.sys.machine.charset() != 0),
             _ => None,
         };
@@ -3544,6 +3545,17 @@ impl App {
             }
             ZoomIn => self.set_scale(self.config.scale as i32 + 1),
             ZoomOut => self.set_scale(self.config.scale as i32 - 1),
+            ToggleLeftControl => {
+                self.config.left_control = !self.config.left_control;
+                self.message = Some(
+                    if self.config.left_control {
+                        "The left Control key is a CTRL key"
+                    } else {
+                        "The left Control key is left to macOS"
+                    }
+                    .into(),
+                );
+            }
             ToggleRightAlt => {
                 self.config.right_alt_cbm = !self.config.right_alt_cbm;
                 self.message = Some(
