@@ -366,8 +366,7 @@ fn authors() -> String {
 /// Program details for Help > About.
 fn about() -> String {
     format!(
-        "Edit CBM\n\
-         Version {}\n\
+        "Edit CBM, version {}\n\
          \n\
          A text and BASIC editor for Commodore computer files.\n\
          \n\
@@ -382,8 +381,7 @@ fn about() -> String {
          The authors are not responsible for lost or damaged\n\
          files, disk images or data.\n\
          \n\
-         Source code:\n\
-         {}",
+         Source code: {}",
         env!("CARGO_PKG_VERSION"),
         authors(),
         env!("CARGO_PKG_REPOSITORY"),

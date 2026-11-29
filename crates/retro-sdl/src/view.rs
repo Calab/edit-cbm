@@ -54,7 +54,14 @@ impl App {
                 let (text, address) = (colors.text, colors.codes);
                 for (r, row) in rows.iter().skip(top).take(f.layout.rows).enumerate() {
                     let col = f.layout.left_margin;
-                    grid.codes(col, r, &row.codes, text);
+                    for (i, (&code, &rev)) in row.codes.iter().zip(&row.reversed).enumerate() {
+                        if rev {
+                            grid.fill(col + i, r, 1, text);
+                            grid.codes(col + i, r, &[code], colors.background);
+                        } else {
+                            grid.codes(col + i, r, &[code], text);
+                        }
+                    }
                     if row.address > 0 {
                         grid.codes(col, r, &row.codes[..row.address], address);
                     }

@@ -36,8 +36,8 @@ use render::{ColorModel, Palette};
 const MIN_COLS: u32 = 44;
 
 /// The shortest window, in desktop pixels (less if the display is
-/// smaller).
-const MIN_HEIGHT: u32 = 600;
+/// smaller): tall enough for the tallest panel, the About box.
+const MIN_HEIGHT: u32 = 450;
 
 /// The window icon: the icon character filling 64x64 pixels, as the
 /// icon files in `assets/icons` are drawn.

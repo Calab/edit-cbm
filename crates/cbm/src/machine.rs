@@ -278,6 +278,10 @@ impl Machine for Cbm {
         code_for_char(c, self.mixed(), self.model.pound)
     }
 
+    fn code_for_screen_code(&self, s: u8) -> u8 {
+        petscii::code_for_screen(s)
+    }
+
     /// As on the clipboard, with `?` (counted) for characters outside
     /// standard Unicode.
     fn export_standard(&self, line: &[u8]) -> (String, usize) {

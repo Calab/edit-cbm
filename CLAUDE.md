@@ -32,7 +32,9 @@ pushed from here (Steve pushes, and will push a tag for the Mac build).
   dropping a disk image opens it.
 - **Hex view** (View > Hex View, F8): the buffer as Save would write it,
   8 bytes a row (4 on the VIC-20), addresses for programs, offsets for
-  text. Read-only; Copy takes the whole dump as PETSCII.
+  text. The character column shows each byte as a screen code (as if
+  written to the screen; $80 and up reversed). Read-only; Copy takes the
+  whole dump as PETSCII (the characters as drawn, without reverse).
 - **Print to PDF:** monochrome or colour as the screen shows it, white or
   screen-colour paper (lightness capped on white), codes hidden/shown and
   highlighted as on screen; 80-column characters print half width and

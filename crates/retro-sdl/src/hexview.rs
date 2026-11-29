@@ -1,12 +1,16 @@
 //! The hex view: the bytes the document would be saved as, in rows of
 //! an address, eight bytes in hex and the bytes as the machine's own
-//! characters. Read-only.
+//! characters, as writing the bytes to the screen would show them.
+//! Read-only.
 
 use crate::app::App;
 
 /// One screen row: its codes, and how many of the first are the address.
+/// `reversed` marks the cells drawn in reverse video (a byte of $80 or
+/// more in the character column), one for each code.
 pub struct HexRow {
     pub codes: Vec<u8>,
+    pub reversed: Vec<bool>,
     pub address: usize,
 }
 
@@ -42,10 +46,11 @@ impl App {
         };
         let cols = cols.max(1);
         let mut out = Vec::new();
-        let mut push = |codes: Vec<u8>, address: usize| {
+        let mut push = |codes: Vec<u8>, reversed: Vec<bool>, address: usize| {
             for (i, chunk) in codes.chunks(cols).enumerate() {
                 out.push(HexRow {
                     codes: chunk.to_vec(),
+                    reversed: reversed[i * cols..i * cols + chunk.len()].to_vec(),
                     address: if i == 0 { address } else { 0 },
                 });
             }
@@ -59,10 +64,12 @@ impl App {
             (0, &bytes[..])
         };
         if program && bytes.len() >= 2 {
-            push(text(&format!("Loads at ${load:04X}")), 0);
+            let t = text(&format!("Loads at ${load:04X}"));
+            push(t.clone(), vec![false; t.len()], 0);
         }
         if data.is_empty() {
-            push(text("(no bytes)"), 0);
+            let t = text("(no bytes)");
+            push(t.clone(), vec![false; t.len()], 0);
         }
         for (n, row) in data.chunks(per_row).enumerate() {
             let at = (load + n * per_row) & 0xFFFF;
@@ -78,8 +85,12 @@ impl App {
                 codes.extend([m.space(); 3]);
             }
             codes.push(m.space());
-            codes.extend_from_slice(row);
-            push(codes, 4);
+            // The characters are what writing each byte to the screen
+            // would show (the byte is a screen code, not PETSCII).
+            let mut reversed = vec![false; codes.len()];
+            codes.extend(row.iter().map(|&b| m.code_for_screen_code(b)));
+            reversed.extend(row.iter().map(|&b| b & 0x80 != 0));
+            push(codes, reversed, 4);
         }
         out
     }

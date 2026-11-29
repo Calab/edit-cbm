@@ -70,6 +70,13 @@ pub trait Machine {
     /// the leftmost pixel. Inverse/reverse video is part of the glyph.
     fn glyph(&self, code: u8) -> [u8; 8];
 
+    /// The code whose glyph is the one the screen shows for screen code
+    /// `s` (ignoring bit 7, which is reverse video), for views of what
+    /// bytes written to the screen would look like. Default: `s` itself.
+    fn code_for_screen_code(&self, s: u8) -> u8 {
+        s & 0x7F
+    }
+
     /// The glyph for a code in character set `charset` (not necessarily
     /// the one in use), for previews.
     fn charset_glyph(&self, charset: usize, code: u8) -> [u8; 8] {

@@ -49,6 +49,18 @@ pub fn screen_code(p: u8) -> u8 {
     }
 }
 
+/// A PETSCII code (never a control code, never reversed) whose character
+/// is screen code `s & 0x7F`: the inverse of [`screen_code`] for the
+/// codes that draw a character.
+pub fn code_for_screen(s: u8) -> u8 {
+    match s & 0x7F {
+        n @ 0x00..=0x1F => n + 0x40,
+        n @ 0x20..=0x3F => n,
+        n @ 0x40..=0x5F => n + 0x20,
+        n => n + 0x40,
+    }
+}
+
 /// Decode a PETSCII text file, byte for byte.
 pub fn decode(bytes: &[u8]) -> Decoded {
     if bytes.is_empty() {
@@ -141,6 +153,14 @@ impl retro_core::FileFormat for PetsciiText {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn code_for_screen_draws_the_screen_code() {
+        for s in 0..=255u8 {
+            let p = code_for_screen(s);
+            assert_eq!(screen_code(p), s & 0x7F, "screen code {s:#04x}");
+        }
+    }
+
     use super::*;
 
     #[test]
