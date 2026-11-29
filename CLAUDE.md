@@ -10,7 +10,7 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 Steve has given).
 
 ## Status (2026-11-29)
-All on `main`, 26 commits (last bdeea52), everything committed; nothing
+All on `main`, 29 commits, everything committed; nothing
 pushed from here (Steve pushes, and will push a tag for the Mac build).
 - **Systems:** C64, VIC-20, PET / PET 8032 and C128 (40 and 80 columns),
   each window one system and switchable (System menu, settings kept per
@@ -52,8 +52,8 @@ pushed from here (Steve pushes, and will push a tag for the Mac build).
   (`samples/*Colors*.PDF`) are untracked.
 - **Open items (2026-11-29):** the Mac build is from a tag Steve pushes
   (the workflow builds on `v*` tags; `Cargo.lock` pins cbm-disk at
-  6c3f5e5, while its `main` is now 11bfb5f: `cargo update -p cbm-disk` if
-  wanted). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
+  11bfb5f, its `main`; pin to a tag at release). Fonts are the main
+  open question (release packages have no character ROMs). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
   return), binary-file detection (left as is). Done 2026-11-29 (see git
   log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
   proportions (80-column half width, VIC-20 double), hex view Copy (the
