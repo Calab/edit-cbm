@@ -73,6 +73,12 @@ pub trait FileFormat: Sync {
         &[]
     }
 
+    /// Further memory set-ups whose size limit is checked on saving, but
+    /// that a new program isn't offered (the C128 with a graphics area).
+    fn other_memory(&self) -> &'static [Memory] {
+        &[]
+    }
+
     /// The file type it's saved as on a disk with types (`PRG`, `SEQ`),
     /// or empty.
     fn disk_file_type(&self) -> &'static str {

@@ -456,8 +456,9 @@ const FIRST_DISK_TOKEN: u8 = 0xCC;
 /// Highest line number BASIC accepts.
 pub const MAX_LINE: u32 = 63999;
 
-/// Where BASIC programs start on each machine.
-pub const LOAD_ADDRESSES: [u16; 5] = [0x0801, 0x1001, 0x0401, 0x1201, 0x1C01];
+/// Where BASIC programs start on each machine ($4001: the C128 once a
+/// graphics area has been set aside, as the GRAPHIC command does).
+pub const LOAD_ADDRESSES: [u16; 6] = [0x0801, 0x1001, 0x0401, 0x1201, 0x1C01, 0x4001];
 
 impl Dialect {
     fn keyword(&self, token: u8) -> Option<&'static str> {
@@ -1109,6 +1110,14 @@ pub static C64_MEMORY: [Memory; 1] = [Memory {
     bytes_free: 38911,
 }];
 /// The C128's bank 0, which holds the program (FRE(0) in VICE).
+/// With a graphics area set aside (the GRAPHIC command): BASIC starts at
+/// $4001. Worked out as the bank 0 limit above ($FF00 less the program's
+/// start and its two-byte end), as the $1C01 figure is; not checked in VICE.
+pub static C128_GRAPHICS_MEMORY: [Memory; 1] = [Memory {
+    name: "C128 with graphics area",
+    load_address: 0x4001,
+    bytes_free: 48893,
+}];
 pub static C128_MEMORY: [Memory; 1] = [Memory {
     name: "C128",
     load_address: 0x1C01,
@@ -1213,7 +1222,7 @@ impl FileFormat for CbmBasic {
                     keep(&["vic20", "pet", "pet8032"]).unwrap_or("pet")
                 }
             }
-            0x1C01 => ["c128", "c128_80"]
+            0x1C01 | 0x4001 => ["c128", "c128_80"]
                 .into_iter()
                 .find(|&id| id == current)
                 .unwrap_or("c128"),
@@ -1223,6 +1232,14 @@ impl FileFormat for CbmBasic {
 
     fn memory(&self) -> &'static [Memory] {
         self.memory
+    }
+
+    fn other_memory(&self) -> &'static [Memory] {
+        if self.dialect.basic7 {
+            &C128_GRAPHICS_MEMORY
+        } else {
+            &[]
+        }
     }
 
     fn disk_file_type(&self) -> &'static str {
@@ -1367,6 +1384,20 @@ mod tests {
         // A longer line moves it: a warning.
         let e = encode(&BASIC_2, &[b"10 SYS 20610".to_vec()], &d.meta, 0x0801);
         assert!(e.warning.unwrap().contains("move up by 1 bytes"));
+    }
+
+    #[test]
+    fn c128_program_with_a_graphics_area_loads_at_4001() {
+        // 10 PRINT, as the C128 saves it after GRAPHIC set aside $1C01-$4000.
+        let file = vec![0x01, 0x40, 0x07, 0x40, 0x0A, 0x00, 0x99, 0x00, 0x00, 0x00];
+        let f = CbmBasic {
+            dialect: &BASIC_7,
+            memory: &C128_MEMORY,
+        };
+        assert!(f.detect(&file));
+        assert_eq!(f.system_for(&file, "c64"), Some("c128"));
+        let d = f.decode(&file).unwrap();
+        assert_eq!(d.lines, [b"10 PRINT".to_vec()]);
     }
 
     #[test]

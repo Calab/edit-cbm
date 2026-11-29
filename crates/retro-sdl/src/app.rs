@@ -1357,7 +1357,10 @@ impl App {
             .meta
             .load_address
             .or(memory.first().map(|m| m.load_address));
-        if let Some(m) = memory.iter().find(|m| Some(m.load_address) == load)
+        if let Some(m) = memory
+            .iter()
+            .chain(save.format.other_memory())
+            .find(|m| Some(m.load_address) == load)
             && size > m.bytes_free
             && !save.too_big_ok
         {
