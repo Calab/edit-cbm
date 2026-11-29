@@ -45,7 +45,7 @@ dependencies = [
 [[package]]
 name = "cbm-disk"
 version = "0.1.0"
-source = "git+https://github.com/Calab/cbm-disk?branch=main#6c3f5e57f4c4c017bc9dba1a856c9cb1df02c12c"
+source = "git+https://github.com/Calab/cbm-disk?branch=main#11bfb5f3ca2f13a3c1fc9372d447974f3241a8eb"
 
 [[package]]
 name = "cc"
