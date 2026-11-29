@@ -1958,14 +1958,21 @@ impl App {
         self.editor.tabs = self.sys.machine.default_tab_stops();
         // The document is now in the new system's format of the same name
         // (its BASIC 2.0, say), or its text format.
+        // A program stays a program: in the new system's first BASIC if it
+        // has none of that name (a C64 program in the C128's BASIC 7.0).
         let format = self.format.name();
-        self.format = self
-            .sys
-            .machine
-            .formats()
+        let was_program = self.format.disk_file_type() == "PRG";
+        let formats = self.sys.machine.formats();
+        self.format = formats
             .iter()
             .copied()
             .find(|f| f.name() == format)
+            .or_else(|| {
+                formats
+                    .iter()
+                    .copied()
+                    .find(|f| was_program && f.can_encode() && f.disk_file_type() == "PRG")
+            })
             .unwrap_or_else(|| self.sys.machine.text_format());
         self.rebuild_menus();
         self.message = Some(format!(
