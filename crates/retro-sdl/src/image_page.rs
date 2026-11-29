@@ -1002,6 +1002,13 @@ impl ImagePage {
                     .draw(ui.canvas, lx, y, &format!("Can't read it: {e}"), warning),
                 None => ui.font.draw(ui.canvas, lx, y, &self.info, t.dim),
             };
+            // At the right of the disk's details, clear of the column
+            // headings.
+            if self.can_list() {
+                let label = LISTING;
+                let lw = ui.lh * 2 / 3 + pad * 2 + ui.font.measure(label);
+                ui.checkbox(Field::Listing, rx - lw, y, label, self.listing);
+            }
             y += lh + pad * 3;
 
             // The two lists, above the File name row (saving) and the
@@ -1044,11 +1051,6 @@ impl ImagePage {
             let blocks_r = kind_x + kind_w + blocks_w - pad * 3;
             let size_r = name_x + name_w + kind_w + blocks_w + size_w;
             ui.font.draw(ui.canvas, files_x, y, "Files", t.text);
-            if self.can_list() {
-                let label = LISTING;
-                let lw = ui.lh * 2 / 3 + pad * 2 + ui.font.measure(label);
-                ui.checkbox(Field::Listing, rx - lw, y, label, self.listing);
-            }
             if listing.is_some() {
                 // The listing has its own headings.
             } else if !self.tree.is_empty() && kinds {
