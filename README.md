@@ -59,7 +59,8 @@ characters show as boxes unless you supply a character ROM (see
   wrapping at the window width (F4).
 - Line numbers beside the screen (Options > Line Numbers), a line-length
   warning at the screen editor's logical line, Find and Replace, Go to
-  Line, Print to PDF, undo and redo, and copy and paste with the PC.
+  Line, Print to PDF (monochrome, or in the screen's colours on white
+  or the screen's background), undo and redo, and copy and paste with the PC.
 
 ## Systems
 

@@ -213,6 +213,10 @@ pub struct Config {
     pub print_open: bool,
     /// Print editor line numbers left of the text.
     pub print_line_numbers: bool,
+    /// Print in the screen's colours (else black on white), and on the
+    /// screen's background colour (else white paper).
+    pub print_colour: bool,
+    pub print_screen_paper: bool,
     /// Go to Line counts lines in the editor, not by program line number.
     pub goto_editor_line: bool,
     /// Files opened or saved lately, most recent first.
@@ -275,6 +279,8 @@ impl Default for Config {
             print_header: true,
             print_open: true,
             print_line_numbers: false,
+            print_colour: false,
+            print_screen_paper: false,
             goto_editor_line: true,
             recent: Vec::new(),
             window_size: None,
@@ -433,6 +439,8 @@ impl Config {
                 "print_header" => c.print_header = v != "off",
                 "print_open" => c.print_open = v != "off",
                 "print_line_numbers" => c.print_line_numbers = v == "on",
+                "print_colour" => c.print_colour = v == "on",
+                "print_paper_colour" => c.print_screen_paper = v == "screen",
                 "goto_editor_line" => c.goto_editor_line = v != "off",
                 "recent" => {
                     if !v.is_empty() && c.recent.len() < MAX_RECENT {
@@ -479,6 +487,9 @@ impl Config {
              print_header = {}\n\
              print_open = {}\n\
              print_line_numbers = {}\n\
+             # print_colour on | off; print_paper_colour white | screen\n\
+             print_colour = {}\n\
+             print_paper_colour = {}\n\
              # Go to Line: on = line in the editor, off = program line number\n\
              goto_editor_line = {}\n\
              # The window when last closed: width x height (empty = from the zoom)\n\
@@ -531,6 +542,12 @@ impl Config {
             on_off(self.print_header),
             on_off(self.print_open),
             on_off(self.print_line_numbers),
+            on_off(self.print_colour),
+            if self.print_screen_paper {
+                "screen"
+            } else {
+                "white"
+            },
             on_off(self.goto_editor_line),
             self.window_size
                 .map(|(w, h)| format!("{w}x{h}"))
@@ -642,6 +659,8 @@ impl Config {
             print_header,
             print_open,
             print_line_numbers,
+            print_colour,
+            print_screen_paper,
             goto_editor_line,
             recent: _,
             window_size,
@@ -675,6 +694,8 @@ impl Config {
             print_header,
             print_open,
             print_line_numbers,
+            print_colour,
+            print_screen_paper,
             goto_editor_line
         );
         for (id, sc) in systems {
@@ -757,6 +778,8 @@ mod tests {
             print_header: false,
             print_open: false,
             print_line_numbers: true,
+            print_colour: true,
+            print_screen_paper: true,
             goto_editor_line: true,
             recent: vec!["/home/me/PROG.BAS".into(), "C:\\Atari\\GAME.TUR".into()],
             window_size: Some((1280, 800)),

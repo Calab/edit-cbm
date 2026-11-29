@@ -1,9 +1,11 @@
 //! Printing: the document laid out on pages as a PDF.
 //!
 //! The machine's characters are drawn from its own 8x8 glyphs, so a
-//! printout shows exactly what's on screen (graphics, inverse video) with
-//! no font to install. The glyphs become a PDF Type 3 font: each one a few
-//! filled squares, and each printed row one string of codes. A ToUnicode
+//! printout shows what's on screen (graphics, inverse video) with no font
+//! to install. The glyphs become PDF Type 3 fonts (one for each character
+//! set, and one more of each with the pixels reversed): each glyph a few
+//! filled squares, and each run of characters one string of codes drawn in
+//! one colour. A ToUnicode
 //! table maps the codes to the clipboard's characters, so text copied out
 //! of the PDF is the same as text copied in the editor.
 //!
@@ -26,6 +28,48 @@ impl Paper {
             Paper::A4 => (595.28, 841.89),
         }
     }
+}
+
+/// One printed character, as the screen would show it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cell {
+    pub code: u8,
+    /// Its colour (red, green, blue).
+    pub ink: [u8; 3],
+    /// Reversed: the ink fills the cell and the glyph shows the paper.
+    pub reverse: bool,
+    pub underline: bool,
+    /// The character set its glyph comes from.
+    pub set: usize,
+}
+
+/// The page's colours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Look {
+    /// Fill each page with this colour (`None`: plain white paper).
+    pub paper: Option<[u8; 3]>,
+    /// The header's colour, and the line numbers'.
+    pub text: [u8; 3],
+    pub numbers: [u8; 3],
+}
+
+impl Look {
+    /// Black on white, line numbers grey.
+    pub const MONO: Look = Look {
+        paper: None,
+        text: [0, 0, 0],
+        numbers: [115, 115, 115],
+    };
+}
+
+/// A colour as PDF operands (0 to 1 each).
+fn rgb(c: [u8; 3]) -> String {
+    format!(
+        "{:.3} {:.3} {:.3}",
+        f32::from(c[0]) / 255.0,
+        f32::from(c[1]) / 255.0,
+        f32::from(c[2]) / 255.0
+    )
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -91,7 +135,7 @@ impl PrintSettings {
 
 /// The printed rows: each line split into rows of `columns` characters
 /// (an empty line is one empty row), with the line's index on its first.
-pub fn rows(lines: &[Vec<u8>], columns: usize) -> Vec<(Option<usize>, &[u8])> {
+pub fn rows<T>(lines: &[Vec<T>], columns: usize) -> Vec<(Option<usize>, &[T])> {
     let mut v = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         if line.is_empty() {
@@ -108,34 +152,49 @@ pub fn rows(lines: &[Vec<u8>], columns: usize) -> Vec<(Option<usize>, &[u8])> {
 }
 
 /// How many pages the document takes.
-pub fn page_count(lines: &[Vec<u8>], s: &PrintSettings) -> usize {
+pub fn page_count<T>(lines: &[Vec<T>], s: &PrintSettings) -> usize {
     let l = s.layout();
     rows(lines, l.columns).len().div_ceil(l.rows).max(1)
 }
 
 /// The document as a PDF. `title` goes in the header and the PDF's
-/// details, with `producer` (the program's name).
+/// details, with `producer` (the program's name). `look` is the page's
+/// colours.
 pub fn pdf(
     machine: &dyn Machine,
-    lines: &[Vec<u8>],
+    lines: &[Vec<Cell>],
     title: &str,
     producer: &str,
     s: &PrintSettings,
+    look: &Look,
 ) -> Vec<u8> {
     let layout = s.layout();
     let all_rows = rows(lines, layout.columns);
-    let pages: Vec<&[(Option<usize>, &[u8])]> = if all_rows.is_empty() {
+    let pages: Vec<&[(Option<usize>, &[Cell])]> = if all_rows.is_empty() {
         vec![&[]]
     } else {
         all_rows.chunks(layout.rows).collect()
     };
     let (pw, ph) = s.paper.size();
 
+    // The glyph fonts in use: (character set, reversed). The first is
+    // always there (header-less empty pages still name a font).
+    let mut fonts: Vec<(usize, bool)> = vec![(0, false)];
+    for c in lines.iter().flatten() {
+        let key = (c.set.min(1), c.reverse);
+        if !fonts.contains(&key) {
+            fonts.push(key);
+        }
+    }
+    let font_name = |key: (usize, bool)| fonts.iter().position(|&k| k == key).unwrap_or(0);
+
     let mut w = Writer::default();
-    // Objects 1-5: catalog, page tree, the two fonts, the ToUnicode map.
-    // Then the 256 glyph procedures, then each page and its contents.
-    let glyph0 = 6;
-    let page0 = glyph0 + 256;
+    // Objects 1-4: catalog, page tree, Helvetica, the ToUnicode map. Then
+    // the glyph fonts, their 256 glyph procedures each, then each page and
+    // its contents.
+    let font0 = 5;
+    let glyph0 = font0 + fonts.len();
+    let page0 = glyph0 + 256 * fonts.len();
     let page_ids: Vec<usize> = (0..pages.len()).map(|i| page0 + i * 2).collect();
 
     w.object(1, "<< /Type /Catalog /Pages 2 0 R >>");
@@ -148,47 +207,60 @@ pub fn pdf(
             kids.join(" ")
         ),
     );
-    let procs: Vec<String> = (0..256)
-        .map(|c| format!("/g{c:02X} {} 0 R", glyph0 + c))
-        .collect();
-    let names: Vec<String> = (0..256).map(|c| format!("/g{c:02X}")).collect();
     w.object(
         3,
-        &format!(
-            "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 8 8] \
-             /FontMatrix [0.125 0 0 0.125 0 0] /CharProcs << {} >> \
-             /Encoding << /Type /Encoding /Differences [0 {}] >> \
-             /FirstChar 0 /LastChar 255 /Widths [{}] /Resources << >> \
-             /ToUnicode 5 0 R >>",
-            procs.join(" "),
-            names.join(" "),
-            ["8"; 256].join(" ")
-        ),
-    );
-    w.object(
-        4,
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     );
-    w.stream(5, "", to_unicode(machine).as_bytes());
-    for code in 0..=255u8 {
-        w.stream(
-            glyph0 + code as usize,
-            "",
-            &glyph_proc(&machine.glyph(code)),
+    w.stream(4, "", to_unicode(machine).as_bytes());
+    let names: Vec<String> = (0..256).map(|c| format!("/g{c:02X}")).collect();
+    for (f, &(set, reversed)) in fonts.iter().enumerate() {
+        let base = glyph0 + f * 256;
+        let procs: Vec<String> = (0..256)
+            .map(|c| format!("/g{c:02X} {} 0 R", base + c))
+            .collect();
+        w.object(
+            font0 + f,
+            &format!(
+                "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 8 8] \
+                 /FontMatrix [0.125 0 0 0.125 0 0] /CharProcs << {} >> \
+                 /Encoding << /Type /Encoding /Differences [0 {}] >> \
+                 /FirstChar 0 /LastChar 255 /Widths [{}] /Resources << >> \
+                 /ToUnicode 4 0 R >>",
+                procs.join(" "),
+                names.join(" "),
+                ["8"; 256].join(" ")
+            ),
         );
+        for code in 0..=255u8 {
+            let mut g = machine.charset_glyph(set, code);
+            if reversed {
+                g = g.map(|row| !row);
+            }
+            w.stream(base + code as usize, "", &glyph_proc(&g));
+        }
     }
+    let resources = {
+        let list: Vec<String> = (0..fonts.len())
+            .map(|f| format!("/G{f} {} 0 R", font0 + f))
+            .collect();
+        format!("/Resources << /Font << /H 3 0 R {} >> >>", list.join(" "))
+    };
 
     let header = latin1(title);
     for (n, rows) in pages.iter().enumerate() {
         let mut c = String::new();
+        if let Some(paper) = look.paper {
+            c += &format!("{} rg 0 0 {pw} {ph} re f\n", rgb(paper));
+        }
         let top = ph - MARGIN;
         let mut y = top;
         if s.header {
             let page = format!("Page {} of {}", n + 1, pages.len());
             let right = pw - MARGIN - helvetica_width(&page) * HEADER_SIZE;
             c += &format!(
-                "BT /F2 {HEADER_SIZE} Tf {MARGIN} {} Td ({}) Tj ET\n\
-                 BT /F2 {HEADER_SIZE} Tf {right:.2} {} Td ({page}) Tj ET\n\
+                "{ink} rg {ink} RG\n\
+                 BT /H {HEADER_SIZE} Tf {MARGIN} {} Td ({}) Tj ET\n\
+                 BT /H {HEADER_SIZE} Tf {right:.2} {} Td ({page}) Tj ET\n\
                  0.5 w {MARGIN} {} m {} {} l S\n",
                 top - HEADER_SIZE,
                 escape(&header),
@@ -196,28 +268,59 @@ pub fn pdf(
                 top - HEADER_SIZE - 5.0,
                 pw - MARGIN,
                 top - HEADER_SIZE - 5.0,
+                ink = rgb(look.text),
             );
             y -= HEADER_SPACE;
         }
         // Each row's baseline is its bottom edge (the glyphs fill the
-        // whole 8x8 cell).
+        // whole 8x8 cell). Runs of cells alike in font and colour are one
+        // string each.
         let size = s.size;
         let left = MARGIN + s.number_width();
-        c += &format!("BT /F1 {size} Tf {size} TL {left} {} Td\n", y - size);
+        let mut underlines = String::new();
         for (i, (_, row)) in rows.iter().enumerate() {
-            if i > 0 {
-                c += "T* ";
+            let base = y - (i + 1) as f32 * size;
+            let mut x = 0;
+            while x < row.len() {
+                let first = row[x];
+                let alike = |c: &Cell| {
+                    c.ink == first.ink
+                        && c.reverse == first.reverse
+                        && c.set.min(1) == first.set.min(1)
+                };
+                let end = row[x..]
+                    .iter()
+                    .position(|c| !alike(c))
+                    .map_or(row.len(), |k| x + k);
+                let hex: String = row[x..end]
+                    .iter()
+                    .map(|c| format!("{:02X}", c.code))
+                    .collect();
+                c += &format!(
+                    "{} rg BT /G{} {size} Tf 1 0 0 1 {:.2} {base:.2} Tm <{hex}> Tj ET\n",
+                    rgb(first.ink),
+                    font_name((first.set.min(1), first.reverse)),
+                    left + x as f32 * size,
+                );
+                x = end;
             }
-            let hex: String = row.iter().map(|b| format!("{b:02X}")).collect();
-            c += &format!("<{hex}> Tj\n");
+            // Underlines: the bottom pixel row of the cell.
+            for (x, cell) in row.iter().enumerate().filter(|(_, c)| c.underline) {
+                underlines += &format!(
+                    "{} rg {:.2} {base:.2} {size} {:.2} re f\n",
+                    rgb(cell.ink),
+                    left + x as f32 * size,
+                    size / 8.0
+                );
+            }
         }
-        c += "ET\n";
+        c += &underlines;
         if s.line_numbers {
-            // Grey, right-aligned a character's width before the text, on
-            // the characters' baseline (their bottom pixel row is the
-            // space between lines).
+            // Right-aligned a character's width before the text, on the
+            // characters' baseline (their bottom pixel row is the space
+            // between lines).
             let n_size = size * NUMBER_SCALE;
-            c += &format!("BT 0.45 g /F2 {n_size:.2} Tf\n");
+            c += &format!("BT {} rg /H {n_size:.2} Tf\n", rgb(look.numbers));
             for (i, (line, _)) in rows.iter().enumerate() {
                 if let Some(line) = line {
                     let n = (line + 1).to_string();
@@ -232,8 +335,7 @@ pub fn pdf(
         w.object(
             id,
             &format!(
-                "<< /Type /Page /Parent 2 0 R /Contents {} 0 R \
-                 /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>",
+                "<< /Type /Page /Parent 2 0 R /Contents {} 0 R {resources} >>",
                 id + 1
             ),
         );
@@ -454,6 +556,46 @@ mod tests {
         }
     }
 
+    fn cells(bytes: &[u8]) -> Vec<Cell> {
+        bytes
+            .iter()
+            .map(|&code| Cell {
+                code,
+                ink: [0, 0, 0],
+                reverse: false,
+                underline: false,
+                set: 0,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn colours_reverse_and_paper() {
+        let mut line = cells(b"AB");
+        line[0].ink = [255, 0, 0];
+        line[1].reverse = true;
+        line[1].underline = true;
+        let look = Look {
+            paper: Some([0, 0, 255]),
+            ..Look::MONO
+        };
+        let out = String::from_utf8_lossy(&pdf(
+            &Blank,
+            &[line],
+            "T",
+            "P",
+            &settings(None, 10.0),
+            &look,
+        ))
+        .into_owned();
+        // The page is filled blue first, A is red in the plain font, B
+        // black in the reversed one, with an underline.
+        assert!(out.contains("0.000 0.000 1.000 rg 0 0 612 792 re f"));
+        assert!(out.contains("1.000 0.000 0.000 rg BT /G0 10 Tf"));
+        assert!(out.contains("0.000 0.000 0.000 rg BT /G1 10 Tf"));
+        assert!(out.contains(" 10 1.25 re f"));
+    }
+
     #[test]
     fn line_numbers_take_four_columns() {
         let s = PrintSettings {
@@ -461,9 +603,9 @@ mod tests {
             ..settings(None, 10.0)
         };
         assert_eq!(s.layout().columns, 50);
+        let lines = [cells(b"A"), cells(&[b'B'; 60])];
         let pdf =
-            String::from_utf8_lossy(&pdf(&Blank, &[b"A".to_vec(), vec![b'B'; 60]], "T", "P", &s))
-                .into_owned();
+            String::from_utf8_lossy(&pdf(&Blank, &lines, "T", "P", &s, &Look::MONO)).into_owned();
         assert!(pdf.contains("(1) Tj") && pdf.contains("(2) Tj"));
         assert!(!pdf.contains("(3) Tj"));
     }

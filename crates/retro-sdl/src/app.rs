@@ -2843,7 +2843,7 @@ impl App {
     pub fn print_view(&self) -> print_page::View {
         let s = self.print_settings();
         let l = s.layout();
-        let pages = retro_core::print::page_count(self.editor.doc.lines(), &s);
+        let pages = retro_core::print::page_count(&self.print_cells().0, &s);
         let plural = |n: usize, what: &str| {
             if n == 1 {
                 format!("1 {what}")
@@ -2869,6 +2869,8 @@ impl App {
             paper: usize::from(self.config.print_paper == Paper::A4),
             width: usize::from(self.config.print_fill),
             size: self.config.print_size,
+            colour: usize::from(self.config.print_colour),
+            background: usize::from(self.config.print_screen_paper),
             header: self.config.print_header,
             line_numbers: self.config.print_line_numbers,
             open_after: self.config.print_open,
@@ -2883,6 +2885,8 @@ impl App {
                 self.config.print_paper = if i == 0 { Paper::Letter } else { Paper::A4 }
             }
             (P::Width, Op::Choose(i)) => self.config.print_fill = i == 1,
+            (P::Colour, Op::Choose(i)) => self.config.print_colour = i == 1,
+            (P::Background, Op::Choose(i)) => self.config.print_screen_paper = i == 1,
             (P::Size, Op::Dec | Op::Inc) => {
                 let n = self.config.print_size;
                 self.config.print_size = if op == Op::Inc { n + 1 } else { n - 1 }
@@ -2910,6 +2914,8 @@ impl App {
         let choice = match f {
             P::Paper => Some(usize::from(self.config.print_paper == Paper::A4)),
             P::Width => Some(usize::from(self.config.print_fill)),
+            P::Colour => Some(usize::from(self.config.print_colour)),
+            P::Background => Some(usize::from(self.config.print_screen_paper)),
             _ => None,
         };
         match k {
@@ -2947,15 +2953,132 @@ impl App {
     /// The document as a PDF with the current print settings.
     fn print_pdf(&self) -> (Vec<u8>, usize) {
         let s = self.print_settings();
-        let lines = self.editor.doc.lines();
+        let (lines, look) = self.print_cells();
         let pdf = retro_core::print::pdf(
             self.sys.machine.as_ref(),
-            lines,
+            &lines,
             &self.file_name(),
             self.spec.title,
             &s,
+            &look,
         );
-        (pdf, retro_core::print::page_count(lines, &s))
+        (pdf, retro_core::print::page_count(&lines, &s))
+    }
+
+    /// The document as printed characters, and the page's colours. As on
+    /// screen: colour and reverse codes act (if Act on Codes is on),
+    /// codes outside quotes are left out (if Show Codes is off), control
+    /// codes are highlighted (if Highlight Codes is on). Monochrome ignores
+    /// colours but not reverse; highlighted codes are grey there. Colour on
+    /// white paper is darkened a little, so light colours can be read.
+    fn print_cells(&self) -> (Vec<Vec<retro_core::print::Cell>>, retro_core::print::Look) {
+        use retro_core::print::{Cell, Look};
+        let m = self.sys.machine.as_ref();
+        let c = self.screen_colors();
+        let colour = self.config.print_colour;
+        let screen_paper = colour && self.config.print_screen_paper;
+        let hide = (!self.config.show_codes).then(|| retro_core::HideRule::for_machine(m));
+        let layout = Layout {
+            text_cols: 1,
+            left_margin: 0,
+            rows: 1,
+            hide,
+        };
+        let triple = |c: Color| [c.r, c.g, c.b];
+        // On white paper: lightness capped, hue and saturation kept, so the
+        // light colours stay distinct (cyan stays cyan, light green stays
+        // lighter than green). White and greys stay light: legible, but
+        // plainly white.
+        let darken = |c: [u8; 3]| {
+            let [r, g, b] = c.map(|v| f32::from(v) / 255.0);
+            let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+            let (l, d) = ((max + min) / 2.0, max - min);
+            let grey = d < 0.12;
+            let cap = if grey { 0.84 } else { 0.58 };
+            if l <= cap {
+                return c;
+            }
+            if grey {
+                let v = (cap * 255.0) as u8;
+                return [v, v, v];
+            }
+            let s = d / (1.0 - (2.0 * l - 1.0).abs());
+            let h = if max == r {
+                ((g - b) / d).rem_euclid(6.0)
+            } else if max == g {
+                (b - r) / d + 2.0
+            } else {
+                (r - g) / d + 4.0
+            };
+            let q = (1.0 - (2.0 * cap - 1.0).abs()) * s;
+            let x = q * (1.0 - (h % 2.0 - 1.0).abs());
+            let (r1, g1, b1) = match h as u32 {
+                0 => (q, x, 0.0),
+                1 => (x, q, 0.0),
+                2 => (0.0, q, x),
+                3 => (0.0, x, q),
+                4 => (x, 0.0, q),
+                _ => (q, 0.0, x),
+            };
+            let m = cap - q / 2.0;
+            [r1 + m, g1 + m, b1 + m].map(|v| (v * 255.0).round() as u8)
+        };
+        let ink_of = |a: attrs::Attr, code: u8| {
+            let ink = if self.config.highlight_codes && m.is_control(code) {
+                if colour {
+                    triple(c.codes)
+                } else {
+                    [128, 128, 128]
+                }
+            } else if colour {
+                match (a.colour, self.sys.colors) {
+                    (Some(n), Some(map)) => triple(crate::render::rgb((map.rgb)(n, 0))),
+                    _ => triple(c.text),
+                }
+            } else {
+                [0, 0, 0]
+            };
+            if colour && !screen_paper {
+                darken(ink)
+            } else {
+                ink
+            }
+        };
+        let mut state = attrs::Attr::default();
+        let mut out = Vec::new();
+        for line in self.editor.doc.lines() {
+            let (looks, next) = if self.config.act_on_codes {
+                attrs::line_attrs(m, line, state)
+            } else {
+                (vec![attrs::Attr::default(); line.len()], state)
+            };
+            state = next;
+            out.push(
+                layout
+                    .visible(line)
+                    .into_iter()
+                    .map(|i| Cell {
+                        code: line[i],
+                        ink: ink_of(looks[i], line[i]),
+                        reverse: looks[i].reverse,
+                        underline: looks[i].underline,
+                        set: looks[i].charset.unwrap_or(m.charset()),
+                    })
+                    .collect(),
+            );
+        }
+        let look = if screen_paper {
+            let (t, b) = (triple(c.text), triple(c.background));
+            let mix = |i: usize| ((u16::from(t[i]) * 11 + u16::from(b[i]) * 9) / 20) as u8;
+            Look {
+                paper: Some(b),
+                text: t,
+                numbers: [mix(0), mix(1), mix(2)],
+            }
+        } else {
+            Look::MONO
+        };
+        (out, look)
     }
 
     fn save_pdf(&mut self, path: &Path) {

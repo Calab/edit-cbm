@@ -18,6 +18,8 @@ pub enum Field {
     Paper,
     Width,
     Size,
+    Colour,
+    Background,
     Header,
     LineNumbers,
     OpenAfter,
@@ -25,10 +27,12 @@ pub enum Field {
     Cancel,
 }
 
-const ORDER: [Field; 8] = [
+const ORDER: [Field; 10] = [
     Field::Paper,
     Field::Width,
     Field::Size,
+    Field::Colour,
+    Field::Background,
     Field::Header,
     Field::LineNumbers,
     Field::OpenAfter,
@@ -43,6 +47,10 @@ pub struct View {
     /// 0 = 40 characters, 1 = as wide as the page.
     pub width: usize,
     pub size: u32,
+    /// 0 = monochrome, 1 = as the screen.
+    pub colour: usize,
+    /// 0 = white paper, 1 = the screen's background colour.
+    pub background: usize,
     pub header: bool,
     pub line_numbers: bool,
     pub open_after: bool,
@@ -53,16 +61,20 @@ pub struct View {
 
 const PAPERS: [&str; 2] = ["Letter", "A4"];
 const WIDTHS: [&str; 2] = ["40 characters", "As wide as the page"];
+const COLOURS: [&str; 2] = ["Monochrome", "As the screen"];
+const BACKGROUNDS: [&str; 2] = ["White", "Screen colour"];
 const HEADER: &str = "File name and page numbers";
 const LINE_NUMBERS: &str = "Number each line";
 const OPEN_AFTER: &str = "Open the PDF to print it";
 const SAVE: &str = "Save PDF...";
 const CANCEL: &str = "Cancel";
 
-const ROWS: [&str; 6] = [
+const ROWS: [&str; 8] = [
     "Paper",
     "Line width",
     "Character size",
+    "Colour",
+    "Background",
     "Header",
     "Line numbers",
     "After saving",
@@ -129,6 +141,8 @@ impl PrintPage {
         };
         let controls_w = choice_w(font, &PAPERS)
             .max(choice_w(font, &WIDTHS))
+            .max(choice_w(font, &COLOURS))
+            .max(choice_w(font, &BACKGROUNDS))
             .max(lh * 2 / 3 + pad * 2 + font.measure(HEADER))
             .max(lh * 2 / 3 + pad * 2 + font.measure(LINE_NUMBERS))
             .max(lh * 2 / 3 + pad * 2 + font.measure(OPEN_AFTER))
@@ -179,6 +193,12 @@ impl PrintPage {
                 "Character size" => {
                     let end = ui.spinner(Field::Size, cx, y, &v.size.to_string(), 2);
                     ui.font.draw(ui.canvas, end + pad * 2, y, "points", t.text);
+                }
+                "Colour" => {
+                    ui.choice(Field::Colour, cx, y, &COLOURS, v.colour);
+                }
+                "Background" => {
+                    ui.choice(Field::Background, cx, y, &BACKGROUNDS, v.background);
                 }
                 "Header" => {
                     ui.checkbox(Field::Header, cx, y, HEADER, v.header);
