@@ -10,3 +10,8 @@ notes.txt
 /fonts-dev
 /private
 /private/**
+# Other people's software, for testing only: the repository is public.
+/samples/C64/
+/samples/C128/
+/samples/PET/
+/samples/VIC-20/

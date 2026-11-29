@@ -36,7 +36,8 @@ All on `main`, 12 commits (last e0ea1ee); no remote pushed from here.
   (`load_fonts` in `main.rs`, `Model.font_file`); nothing is in
   `assets/fonts` now, so `fonts-dev` is what's used.
 - Third-party sample disks and programs in `samples/C64`, `C128`, `PET`,
-  `VIC-20` stay uncommitted (Steve, 2026-11-28): the repo is public. Print ignores colours. `{` `}` and
+  `VIC-20` stay uncommitted (Steve, 2026-11-28): the repo is public.
+  They're git-ignored; samples of our own go directly in `samples/`. Print ignores colours. `{` `}` and
   C64 Shift++ have no key. C16/Plus4 maybe later.
 - Per-topic notes and decisions: `tmp/COLOURS.md`, `MULTISYSTEM.md`,
   `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`.
