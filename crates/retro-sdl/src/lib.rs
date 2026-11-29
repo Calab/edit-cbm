@@ -471,6 +471,8 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     // (several files dropped at once arrive one event at a time).
     let mut dropped: Vec<PathBuf> = Vec::new();
     let mut dropping = false;
+    // The Shift and right Alt keys now down (see `App::modifier_repeat`).
+    let mut held: Vec<sdl2::keyboard::Keycode> = Vec::new();
     let mut first_frame = true;
     let log_keys = std::env::var_os("RETRO_EDITOR_LOGKEYS").is_some();
     let mut min_numbers = numbers(app.config.line_numbers, 16);
@@ -546,10 +548,28 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
                 Event::KeyDown {
                     keycode: Some(k),
                     keymod,
+                    repeat,
                     ..
                 } => {
+                    use sdl2::keyboard::Keycode as K;
+                    app.modifier_repeat = false;
+                    if matches!(k, K::LSHIFT | K::RSHIFT | K::RALT) {
+                        let was_down = held.contains(&k);
+                        if !was_down {
+                            held.push(k);
+                        }
+                        app.modifier_repeat = repeat || was_down;
+                    }
                     app.key_down(k, keymod, &ctx);
+                    app.modifier_repeat = false;
                 }
+                Event::KeyUp {
+                    keycode: Some(k), ..
+                } => held.retain(|&h| h != k),
+                Event::Window {
+                    win_event: WindowEvent::FocusLost,
+                    ..
+                } => held.clear(),
                 Event::TextInput { text, .. } => {
                     app.text_input(&text, keyboard_util.mod_state(), &frame.layout);
                 }

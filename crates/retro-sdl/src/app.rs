@@ -251,6 +251,10 @@ pub struct App {
     /// The last key press was a command, so the text it would type (e.g.
     /// the `` ` `` of the inverse key) must be ignored.
     swallow_text: bool,
+    /// The key being pressed is a Shift or right Alt that is already
+    /// down (a repeat, or a duplicate event some systems send when the
+    /// other one is released): it doesn't switch the character set again.
+    pub modifier_repeat: bool,
     /// Selecting text by dragging with the mouse.
     dragging: bool,
     /// The character set changed, so the glyph texture must be rebuilt.
@@ -354,6 +358,7 @@ impl App {
             dialog: None,
             file_job: None,
             swallow_text: false,
+            modifier_repeat: false,
             dragging: false,
             charset_changed: false,
             flash_start: Instant::now(),
@@ -1901,6 +1906,7 @@ impl App {
     fn is_shift_commodore(&self, k: Keycode, m: Mod) -> bool {
         let shift = Mod::LSHIFTMOD | Mod::RSHIFTMOD;
         self.config.right_alt_cbm
+            && !self.modifier_repeat
             && ((matches!(k, Keycode::LSHIFT | Keycode::RSHIFT)
                 && m.intersects(self.commodore_mod()))
                 || (k == Keycode::RALT && m.intersects(shift)))

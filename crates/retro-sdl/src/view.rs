@@ -63,7 +63,12 @@ impl App {
                         }
                     }
                     if row.address > 0 {
-                        grid.codes(col, r, &row.codes[..row.address], address);
+                        grid.codes(
+                            col,
+                            r,
+                            &row.codes[..row.address.min(row.codes.len())],
+                            address,
+                        );
                     }
                 }
             } else {
