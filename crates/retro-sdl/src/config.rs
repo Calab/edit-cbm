@@ -119,6 +119,9 @@ pub struct Config {
     /// The right Alt key is the Commodore (C=) key (else AltGr, or on a
     /// Mac Option, typing characters). Left Alt is always the system's.
     pub right_alt_cbm: bool,
+    /// On a Mac: the left Control key is a CTRL key too (laptops have no
+    /// right one). Off leaves it to macOS.
+    pub left_control: bool,
     pub wrap: WrapMode,
     /// Pixels per font pixel.
     pub scale: u32,
@@ -205,6 +208,7 @@ impl Default for Config {
             system: String::new(),
             systems: BTreeMap::new(),
             right_alt_cbm: true,
+            left_control: true,
             wrap: WrapMode::Native,
             scale: 2,
             line_warning_on: true,
@@ -322,6 +326,7 @@ impl Config {
                 "system" => c.system = v.to_string(),
                 // (Older versions had settings for the CTRL and C= keys;
                 // CTRL is now always the right Ctrl, C= the right Alt.)
+                "left_control" => c.left_control = v != "off",
                 "right_alt" => match v {
                     "cbm" => c.right_alt_cbm = true,
                     "altgr" => c.right_alt_cbm = false,
@@ -386,6 +391,8 @@ impl Config {
             "# Retro editor settings\n\
              # The right Alt key: cbm (the C= key) | altgr (types characters)\n\
              right_alt = {}\n\
+             # Mac only: the left Control key is also a CTRL key (on | off)\n\
+             left_control = {}\n\
              line_numbers = {}\n\
              # Colour and reverse codes: shown, and acting on the text\n\
              show_codes = {}\n\
@@ -423,6 +430,7 @@ impl Config {
              system = {}\n\
              {}",
             if self.right_alt_cbm { "cbm" } else { "altgr" },
+            on_off(self.left_control),
             on_off(self.line_numbers),
             on_off(self.show_codes),
             on_off(self.act_on_codes),
@@ -541,6 +549,7 @@ impl Config {
             system,
             systems,
             right_alt_cbm,
+            left_control,
             wrap,
             scale,
             line_warning_on,
@@ -582,6 +591,7 @@ impl Config {
         changed!(
             system,
             right_alt_cbm,
+            left_control,
             wrap,
             scale,
             line_warning_on,
@@ -652,6 +662,7 @@ mod tests {
                 },
             )]),
             right_alt_cbm: false,
+            left_control: false,
             line_numbers: true,
             show_codes: false,
             act_on_codes: false,
@@ -793,6 +804,8 @@ mod tests {
         let c = Config::parse("control_key = left_alt\ncommodore_key_side = right");
         assert!(c.right_alt_cbm);
         assert!(!Config::parse("right_alt = altgr").right_alt_cbm);
+        assert!(Config::default().left_control);
+        assert!(!Config::parse("left_control = off").left_control);
     }
 
     #[test]

@@ -45,7 +45,8 @@ characters show as boxes unless you supply a character ROM (see
     (Alt+letter opens the menus). Keyboards where right Alt is AltGr, and
     types characters, can turn the C= key off: Options > Right Alt is C=
     Key (or Preferences). On a Mac, CTRL is either Control key (laptops
-    have no right one) and C= is the right Option key. A PC laptop with
+    have no right one; Preferences can leave the left one to macOS) and C=
+    is the right Option key. A PC laptop with
     no right Ctrl can't type CTRL codes from its own keyboard.
   - The cursor keys, Home, Insert and Delete edit; with CTRL held they type
     their codes instead ({DOWN}, {CLR}, {INST}...), as do CTRL+F1 to F8.

@@ -27,6 +27,7 @@ pub enum Field {
     ResetColors,
     Charset,
     RightAlt,
+    LeftControl,
     WarnOn,
     WarnCol,
     DirMode,
@@ -48,7 +49,11 @@ fn order(colors: bool, lums: bool) -> Vec<Field> {
     } else if colors {
         v.extend([FgHue, BgHue, BrdHue, ResetColors]);
     }
-    v.extend([Charset, RightAlt, WarnOn, WarnCol]);
+    v.extend([Charset, RightAlt]);
+    if cfg!(target_os = "macos") {
+        v.push(LeftControl);
+    }
+    v.extend([WarnOn, WarnCol]);
     v.extend([
         DirMode, DirPath, Browse, SaveOnExit, Defaults, SaveNow, Close,
     ]);
@@ -71,6 +76,8 @@ pub struct View<'a> {
     pub charset: usize,
     /// Right Alt is the C= key (else AltGr).
     pub right_alt_cbm: bool,
+    /// Mac: the left Control key is a CTRL key.
+    pub left_control: bool,
     pub warn_on: bool,
     pub warn_col: usize,
     pub dir_fixed: bool,
@@ -216,6 +223,15 @@ impl Prefs {
                 Row::Charset => {
                     ui.choice(Field::Charset, cx, y, v.charsets, v.charset);
                 }
+                Row::LeftControl => {
+                    ui.choice(
+                        Field::LeftControl,
+                        cx,
+                        y,
+                        &LEFT_CONTROL,
+                        usize::from(!v.left_control),
+                    );
+                }
                 Row::RightAlt => {
                     ui.choice(
                         Field::RightAlt,
@@ -304,6 +320,7 @@ enum Row {
     Border,
     Charset,
     RightAlt,
+    LeftControl,
     Warn,
     Dir,
     DirPath,
@@ -321,8 +338,11 @@ fn rows(colors: bool) -> Vec<(&'static str, Row)> {
     rows.extend([
         ("Character set", Row::Charset),
         ("Right Alt key", Row::RightAlt),
-        ("Line length warning", Row::Warn),
     ]);
+    if cfg!(target_os = "macos") {
+        rows.push(("Left Control key", Row::LeftControl));
+    }
+    rows.push(("Line length warning", Row::Warn));
     rows.extend([
         ("Default folder", Row::Dir),
         ("", Row::DirPath),
@@ -346,6 +366,9 @@ const LINE_NUMBERS: &str = "Line numbers";
 
 /// What the right Alt key does: the Commodore key, or AltGr (typing the
 /// characters the keyboard layout puts on it).
+/// Mac: whether the left Control key is a CTRL key or left to macOS.
+const LEFT_CONTROL: [&str; 2] = ["CTRL key", "Left to macOS"];
+
 const RIGHT_ALT: [&str; 2] = [
     "C= key",
     if cfg!(target_os = "macos") {
@@ -420,6 +443,7 @@ fn row_width(font: &mut UiFont, p: i32, v: &View, row: &Row) -> i32 {
         }
         Row::Charset => choice(font, v.charsets),
         Row::RightAlt => choice(font, &RIGHT_ALT),
+        Row::LeftControl => choice(font, &LEFT_CONTROL),
         Row::Warn => checkbox(font, "On") + p * 6 + font.measure("after column") + spinner(font, 4),
         Row::Dir => choice(font, &["Last folder used", "This folder:"]),
         // The path field stretches to fill whatever room there is.

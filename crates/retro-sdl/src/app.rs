@@ -3138,6 +3138,7 @@ impl App {
             charsets: self.sys.machine.charsets(),
             charset: self.sys.machine.charset(),
             right_alt_cbm: self.config.right_alt_cbm,
+            left_control: self.config.left_control,
             warn_on: self.config.line_warning_on,
             warn_col: self.config.line_warning,
             dir_fixed: self.config.dir_mode == DirMode::Fixed,
@@ -3169,6 +3170,7 @@ impl App {
                 self.sys.machine.charsets().len(),
             ),
             Field::RightAlt => (usize::from(!self.config.right_alt_cbm), 2),
+            Field::LeftControl => (usize::from(!self.config.left_control), 2),
             Field::DirMode => (usize::from(self.config.dir_mode == DirMode::Fixed), 2),
             _ => return None,
         })
@@ -3182,6 +3184,7 @@ impl App {
             (Field::Zoom, Op::Inc) => self.set_scale(self.config.scale as i32 + 1),
             (Field::Charset, Op::Choose(i)) => self.set_charset(i),
             (Field::RightAlt, Op::Choose(i)) => self.config.right_alt_cbm = i == 0,
+            (Field::LeftControl, Op::Choose(i)) => self.config.left_control = i == 0,
             (Field::LineNumbers, Op::Toggle) => {
                 self.config.line_numbers = !self.config.line_numbers
             }
@@ -3711,10 +3714,10 @@ impl App {
 
     // ----- keyboard ------------------------------------------------------------
 
-    /// The CTRL key: the right Ctrl (on a Mac, either Control key: laptops
-    /// have no right one).
+    /// The CTRL key: the right Ctrl (on a Mac also the left Control key,
+    /// unless turned off in Preferences: laptops have no right one).
     fn machine_ctrl_mod(&self) -> Mod {
-        if cfg!(target_os = "macos") {
+        if cfg!(target_os = "macos") && self.config.left_control {
             Mod::LCTRLMOD | Mod::RCTRLMOD
         } else {
             Mod::RCTRLMOD
