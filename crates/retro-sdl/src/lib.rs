@@ -126,6 +126,8 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     let cols = app.sys.machine.screen_columns() as u32;
     let native_cols = if app.sys.machine.narrow_pixels() {
         cols / 2
+    } else if app.sys.machine.wide_pixels() {
+        cols * 2
     } else {
         cols
     } + 4;

@@ -178,6 +178,10 @@ impl Machine for Cbm {
         b' '
     }
 
+    fn wide_pixels(&self) -> bool {
+        self.model.columns == 22
+    }
+
     fn narrow_pixels(&self) -> bool {
         self.model.narrow
     }

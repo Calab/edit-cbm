@@ -138,6 +138,12 @@ pub trait Machine {
         false
     }
 
+    /// Whether characters are drawn twice as wide as they're tall (the
+    /// VIC-20's 22-column screen, whose pixels are wide).
+    fn wide_pixels(&self) -> bool {
+        false
+    }
+
     /// Native screen width in characters (40 for both Atari and C64).
     fn screen_columns(&self) -> usize;
 

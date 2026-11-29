@@ -61,6 +61,9 @@ pub enum Purpose {
     OverwriteChanged,
     /// The name is already in the disk image: Replace / Cancel.
     ReplaceInImage,
+    /// Opening a file would switch the window to another system:
+    /// Switch / Cancel.
+    SwitchSystem,
 }
 
 pub struct Dialog {
@@ -110,6 +113,22 @@ impl Dialog {
             text: format!("{name} exists in {image}.\nDo you want to replace it?"),
             buttons: vec!["Replace", "Cancel"],
             focus: 1,
+            cancel: 1,
+            button_rects: Vec::new(),
+        }
+    }
+
+    /// Buttons: 0 = Switch, 1 = Cancel.
+    pub fn switch_system(file_name: &str, from: &str, to: &str) -> Self {
+        Self {
+            purpose: Purpose::SwitchSystem,
+            title: "Switch system?".into(),
+            text: format!(
+                "\"{file_name}\" is a program for the {to}.\n\
+                 Opening it switches this window from the {from} to the {to}."
+            ),
+            buttons: vec!["Switch", "Cancel"],
+            focus: 0,
             cancel: 1,
             button_rects: Vec::new(),
         }

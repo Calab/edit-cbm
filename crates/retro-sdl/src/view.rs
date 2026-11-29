@@ -254,10 +254,23 @@ impl App {
     fn draw_line_numbers(&self, canvas: &mut Canvas<Window>, font: &mut UiFont, f: &Frame) {
         let c = self.screen_colors();
         let mix = |a: u8, b: u8| ((u16::from(a) * 11 + u16::from(b) * 9) / 20) as u8;
+        // The numbers sit on the border colour. Where the text is nearly
+        // that colour (the C64's and C128's), they'd vanish: use the
+        // screen's background instead, which is what the text stands out
+        // against.
+        let far = |a: Color, b: Color| {
+            let d = |x: u8, y: u8| i32::from(x).abs_diff(i32::from(y)) as i32;
+            d(a.r, b.r) + d(a.g, b.g) + d(a.b, b.b) > 150
+        };
+        let bright = if far(c.text, c.border) {
+            c.text
+        } else {
+            c.background
+        };
         let dim = Color::RGB(
-            mix(c.text.r, c.border.r),
-            mix(c.text.g, c.border.g),
-            mix(c.text.b, c.border.b),
+            mix(bright.r, c.border.r),
+            mix(bright.g, c.border.g),
+            mix(bright.b, c.border.b),
         );
         let layout = &f.layout;
         let cell = f.cell as i32;
@@ -277,7 +290,7 @@ impl App {
                 let s = (i + 1).to_string();
                 let x = right - font.measure(&s);
                 let y = f.text_top + (row - top) as i32 * cell + baseline - font.baseline();
-                let color = if i == current { c.text } else { dim };
+                let color = if i == current { bright } else { dim };
                 font.draw(canvas, x, y, &s, color);
             }
             row += layout.line_rows(line);
@@ -477,8 +490,16 @@ impl App {
         ));
         parts.push((
             match self.editor.wrap {
-                WrapMode::Native => format!("{} columns", self.sys.machine.screen_columns()),
-                WrapMode::Window => "Window width".into(),
+                // The screen's size in characters (not counting wraps);
+                // "fixed" when the columns are the machine's.
+                WrapMode::Native => {
+                    format!(
+                        "{} fixed x {}",
+                        self.sys.machine.screen_columns(),
+                        f.layout.rows
+                    )
+                }
+                WrapMode::Window => format!("{} x {}", f.layout.text_cols, f.layout.rows),
             },
             t.text,
         ));

@@ -208,6 +208,8 @@ pub struct App {
     pub format: &'static dyn FileFormat,
     /// A save waiting for an answer in a dialog.
     pending_save: Option<PendingSave>,
+    /// A file waiting for the answer to "Switch system?".
+    pending_open: Option<Source>,
     pub message: Option<String>,
     pub running: bool,
     pub overlay: Overlay,
@@ -326,6 +328,7 @@ impl App {
             line_text: String::new(),
             format,
             pending_save: None,
+            pending_open: None,
             message: None,
             running: true,
             overlay: Overlay::None,
@@ -470,7 +473,13 @@ impl App {
             self.config.scale
         };
         let cell = scale * 8;
-        let cell_w = if narrow { cell / 2 } else { cell };
+        let cell_w = if narrow {
+            cell / 2
+        } else if self.sys.machine.wide_pixels() {
+            cell * 2
+        } else {
+            cell
+        };
         let text_top = self.bar_height;
         let status_top = height as i32 - self.bar_height;
         let rows = ((status_top - text_top).max(0) as u32 / cell) as usize;
@@ -562,7 +571,8 @@ impl App {
     // ----- files -------------------------------------------------------------
 
     pub fn open_path(&mut self, path: &Path) {
-        self.open_source(Source::File(path.to_path_buf()));
+        // From the command line: no one to ask, so just switch.
+        self.open_source_checked(Source::File(path.to_path_buf()), None, true);
     }
 
     fn open_source(&mut self, source: Source) {
@@ -647,6 +657,17 @@ impl App {
     /// Open a document, in `forced` format if given, otherwise the format
     /// `format::detect` picks.
     fn open_source_as(&mut self, source: Source, forced: Option<&'static dyn FileFormat>) {
+        self.open_source_checked(source, forced, false);
+    }
+
+    /// As `open_source_as`; a program for another system asks first
+    /// before switching the window, unless `switch_ok`.
+    fn open_source_checked(
+        &mut self,
+        source: Source,
+        forced: Option<&'static dyn FileFormat>,
+        switch_ok: bool,
+    ) {
         // In an image, a file whose type says it's data (SEQ, USR, REL)
         // is text; a program's contents decide.
         let forced = forced.or_else(|| self.data_file_in_image(&source));
@@ -661,8 +682,23 @@ impl App {
                 if forced.is_none()
                     && let Some(id) = fmt.system_for(&bytes, self.sys.id)
                     && id != self.sys.id
-                    && self.switch_to_id(id)
                 {
+                    if !switch_ok {
+                        let name = |i: &'static str| -> &'static str {
+                            self.system_list
+                                .iter()
+                                .find(|&&(s, _)| s == i)
+                                .map_or(i, |&(_, n)| n)
+                        };
+                        self.dialog = Some(Dialog::switch_system(
+                            &source.name(),
+                            name(self.sys.id),
+                            name(id),
+                        ));
+                        self.pending_open = Some(source);
+                        return;
+                    }
+                    self.switch_to_id(id);
                     fmt = format::detect(self.sys.machine.formats(), &bytes, ext.as_deref());
                 }
                 let formats = self.sys.machine.formats();
@@ -1340,6 +1376,16 @@ impl App {
             After::OpenDropped => {
                 if let Some(source) = self.dropped.take() {
                     self.note_folder(source.host());
+                    // A disk image opens the Open from Image panel, with
+                    // that image showing.
+                    if let Source::File(path) = &source
+                        && self.is_disk_image(path)
+                    {
+                        let page = self.new_image_page(image_page::Mode::Open);
+                        self.image_page = Some(page);
+                        self.load_image_page(path.clone());
+                        return;
+                    }
                     self.open_source(source);
                 }
             }
@@ -1425,6 +1471,13 @@ impl App {
                 } else if let Some(source) = &self.source {
                     // Keep mine: don't ask again until it changes again.
                     self.disk_stamp = Self::stamp(source.host());
+                }
+            }
+            Purpose::SwitchSystem => {
+                if let Some(source) = self.pending_open.take()
+                    && button == 0
+                {
+                    self.open_source_checked(source, None, true);
                 }
             }
             Purpose::ReplaceInImage => {
@@ -1910,10 +1963,12 @@ impl App {
     /// selected text if it's on one line.
     fn open_find(&mut self, replace: bool) {
         self.close_menu();
-        if let Some((a, b)) = self.editor.selection()
-            && a.line == b.line
-        {
-            let codes = self.editor.doc.lines()[a.line][a.col..b.col].to_vec();
+        if let Some((a, b)) = self.editor.selection() {
+            // The Find box holds one line: of a selection over several
+            // lines, its first line's part.
+            let line = &self.editor.doc.lines()[a.line];
+            let end = if a.line == b.line { b.col } else { line.len() };
+            let codes = line[a.col.min(end)..end].to_vec();
             self.find_field = self.field_editor(codes);
         }
         let focus = if replace && !self.find_field.doc.line(0).is_empty() {
@@ -2148,6 +2203,10 @@ impl App {
             match_inverse: self.match_inverse,
             line: &self.line_text,
             editor_line: self.config.goto_editor_line,
+            not_found: self
+                .message
+                .as_deref()
+                .is_some_and(|m| m.starts_with("Not found")),
         }
     }
 
@@ -2199,6 +2258,14 @@ impl App {
             Some(image) => self.load_image_page(image),
             None => self.start_file_job(FileJobKind::ChooseImage),
         }
+    }
+
+    /// Whether the file's name ends in one of the disk image extensions.
+    fn is_disk_image(&self, path: &Path) -> bool {
+        let ext = path.extension().and_then(|e| e.to_str());
+        self.spec.disks.as_ref().is_some_and(|d| {
+            ext.is_some_and(|e| d.extensions().iter().any(|x| x.eq_ignore_ascii_case(e)))
+        })
     }
 
     /// The OS dialog for choosing a disk image.
