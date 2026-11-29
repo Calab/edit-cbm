@@ -95,9 +95,20 @@ const FILE_TYPES: &[&str] = &[
     "",
     "EXPORT AND IMPORT",
     "",
-    "File > Export writes PC text; File > Import reads",
-    "a PC text file as PETSCII. Characters with no",
-    "Commodore equivalent become ?.",
+    "File > Export writes PC text, in one of three forms:",
+    "",
+    "Unicode   UTF-8, every character exact: ASCII and",
+    "          \u{a3} and the arrows as themselves, the rest in the",
+    "          Private Use Area (U+E000 + code), as on the",
+    "          clipboard.",
+    "Standard  UTF-8 for any font; graphics and control",
+    "          codes become ? (Export warns first).",
+    "ASCII     Plain ASCII; other codes as tags, e.g.",
+    "          {$93} for CLR.",
+    "",
+    "File > Import reads a PC text file as PETSCII:",
+    "Unicode and ASCII exports come back exactly;",
+    "characters with no Commodore equivalent become ?.",
 ];
 
 const C64_HELP: &[&str] = &[
@@ -109,8 +120,8 @@ const C64_HELP: &[&str] = &[
     "a-z             Letters ($41-$5A)",
     "Shift+letter    Graphics, or capitals in Mixed",
     "                case ($C1-$DA)",
-    "`               \u{2190} (left arrow)",
-    "^               \u{2191} (up arrow)",
+    "`               Left arrow ($5F)",
+    "^               Up arrow ($5E)",
     "\\               \u{a3} (pound)",
     "~               \u{3c0} (pi)",
     "| and _         Shift+\u{a3} and Shift+- graphics",
@@ -183,8 +194,8 @@ const C128_HELP: &[&str] = &[
     "a-z             Letters ($41-$5A)",
     "Shift+letter    Graphics, or capitals in Mixed",
     "                case ($C1-$DA)",
-    "`               \u{2190} (left arrow)",
-    "^               \u{2191} (up arrow)",
+    "`               Left arrow ($5F)",
+    "^               Up arrow ($5E)",
     "\\               \u{a3} (pound)",
     "~               \u{3c0} (pi)",
     "| and _         Shift+\u{a3} and Shift+- graphics",
@@ -236,8 +247,8 @@ const VIC20_HELP: &[&str] = &[
     "a-z             Letters ($41-$5A)",
     "Shift+letter    Graphics, or capitals in Mixed",
     "                case ($C1-$DA)",
-    "`               \u{2190} (left arrow)",
-    "^               \u{2191} (up arrow)",
+    "`               Left arrow ($5F)",
+    "^               Up arrow ($5E)",
     "\\               \u{a3} (pound)",
     "~               \u{3c0} (pi)",
     "| and _         Shift+\u{a3} and Shift+- graphics",
@@ -247,7 +258,7 @@ const VIC20_HELP: &[&str] = &[
     "                character colours)",
     "CTRL+9          RVS ON",
     "CTRL+0          RVS OFF",
-    "CTRL+`          $06 (CTRL+\u{2190})",
+    "CTRL+`          $06 (CTRL+left arrow)",
     "                Other CTRL keys type nothing,",
     "                as on the VIC-20.",
     "C=+letter       The graphic on the key's left",
@@ -293,8 +304,8 @@ const PET_HELP: &[&str] = &[
     "                graphic on 1, Alt+Shift+1 the one",
     "                on !, Alt+A the same as Shift+A",
     "Alt+Space       Shift+Space ($A0)",
-    "`               \u{2190} (left arrow)",
-    "^               \u{2191} (up arrow)",
+    "`               Left arrow ($5F)",
+    "^               Up arrow ($5E)",
     "\\               \\ (backslash: the PET's $5C)",
     "~               \u{3c0} (pi)",
     "| _ { }         The graphics on \\ - [ ]",
@@ -327,7 +338,9 @@ const PET_HELP: &[&str] = &[
 const COPYRIGHT_YEAR: &str = "2026";
 const COPYRIGHT_HOLDER: &str = "Steve Norton";
 
-/// Where development builds look for character ROMs (see `load_dev_fonts`).
+/// Where the program looks for character ROMs (see `load_fonts`).
+const FONTS: &str = "assets/fonts";
+const FONTS_SUB: &str = "assets/fonts/fonts";
 const DEV_FONTS: &str = "fonts-dev";
 
 /// The authors from Cargo.toml, as "A and B" (or "A, B and C").
@@ -388,8 +401,8 @@ fn licensing() -> String {
          \n\
          No Commodore character set is built into this program yet. \
          Characters are drawn as boxes unless a character ROM file is \
-         found in a \"{DEV_FONTS}\" folder beside the program, or is chosen \
-         in Options > Fonts.\n\
+         found in an \"{FONTS}\" or \"{DEV_FONTS}\" folder beside the \
+         program, or is chosen in Options > Fonts.\n\
          \n\
          INTERFACE FONT\n\
          \n\
@@ -413,37 +426,44 @@ fn licensing() -> String {
     )
 }
 
-/// The `fonts-dev` folder: beside the program, or in a folder above it
-/// (the workspace, for `target/debug/edit-cbm`).
-fn dev_fonts_dir() -> Option<PathBuf> {
+/// A folder beside the program, or in a folder above it (the workspace,
+/// for `target/debug/edit-cbm`).
+fn find_dir(name: &Path) -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     exe.ancestors()
         .skip(1)
         .take(4)
-        .map(|d| d.join(DEV_FONTS))
+        .map(|d| d.join(name))
         .find(|d| d.is_dir())
 }
 
-/// For development until Edit CBM has fonts of its own: the model's
-/// character ROM, copied from VICE into `fonts-dev` (never committed,
-/// never built in). Without it the placeholder boxes are drawn.
-fn load_dev_fonts(m: &mut Cbm) {
-    let file = m.model().rom_file;
-    let Some(rom) = dev_fonts_dir().and_then(|d| std::fs::read(d.join(file)).ok()) else {
-        return;
-    };
-    if let Err(e) = m.set_builtin_rom(&rom) {
-        eprintln!(
-            "edit-cbm: {}: {e}",
-            Path::new(DEV_FONTS).join(file).display()
-        );
+/// The model's character ROM, read when the program starts (never built
+/// in): its file in `assets/fonts` (or `assets/fonts/fonts`), else in
+/// `fonts-dev`. A longer file (the C128's 8K ROM, the 4K PET ROM) gives
+/// its first part. Without either, the placeholder boxes are drawn.
+fn load_fonts(m: &mut Cbm) {
+    let model = m.model();
+    let places = [
+        (Path::new(FONTS), model.font_file),
+        (Path::new(FONTS_SUB), model.font_file),
+        (Path::new(DEV_FONTS), model.rom_file),
+    ];
+    for (dir, file) in places {
+        let Some(rom) = find_dir(dir).and_then(|d| std::fs::read(d.join(file)).ok()) else {
+            continue;
+        };
+        let rom = &rom[..rom.len().min(m.rom_size())];
+        match m.set_builtin_rom(rom) {
+            Ok(()) => return,
+            Err(e) => eprintln!("edit-cbm: {}: {e}", dir.join(file).display()),
+        }
     }
 }
 
 /// The editor's system for a Commodore model.
 fn system(model: &'static Model, help: &'static [&'static str]) -> System {
     let mut machine = Cbm::new(model);
-    load_dev_fonts(&mut machine);
+    load_fonts(&mut machine);
     let rgb = model.rgb;
     let c = |n: u8| (n, 0);
     System {
@@ -493,7 +513,7 @@ fn main() -> ExitCode {
             system(&model::C128_80, C128_HELP),
         ],
         disks: Some(Box::new(disk::CbmDisks)),
-        icon: b'C',
+        icon: b'A',
         file_types: OPEN_FILTERS,
         file_types_help: FILE_TYPES,
         about: about(),

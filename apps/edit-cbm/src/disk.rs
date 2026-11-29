@@ -5,7 +5,7 @@
 use cbm_disk::{DiskImage, Error, FileSystem, FileType, Layout, Volume};
 use retro_core::disk::{
     DateTime, DiskEntry, DiskError, DiskErrorKind, DiskImages, DiskResult, DiskSize, DiskVolume,
-    NewDisk,
+    Listing, NewDisk,
 };
 
 /// CBM DOS's separator between a 1581 partition and what's in it.
@@ -126,6 +126,42 @@ fn join(path: &[Vec<u8>]) -> Vec<u8> {
     path.join(&SEPARATOR)
 }
 
+/// The listing's first line after its number, as the drive makes it:
+/// RVS ON, the disk name in quotes (padded to 16), the ID and the DOS type.
+fn header_text(vol: &Volume) -> Option<Vec<u8>> {
+    let mut t = vec![0x12, b'"'];
+    let mut name = vol.disk_name()?;
+    name.resize(16, b' ');
+    t.extend(name);
+    t.extend(b"\" ");
+    t.extend(vol.disk_id()?);
+    t.push(b' ');
+    t.extend(vol.dos_type()?);
+    Some(t)
+}
+
+/// An entry's line after its number, as the drive makes it (27 bytes):
+/// spaces so the name lines up, the name in quotes, padded to 18, `*` if
+/// it isn't closed, the type, `<` if locked, then spaces.
+fn entry_text(e: &cbm_disk::DirEntry) -> Vec<u8> {
+    let lead = match e.blocks {
+        0..=9 => 3,
+        10..=99 => 2,
+        100..=999 => 1,
+        _ => 0,
+    };
+    let mut t = vec![b' '; lead];
+    t.push(b'"');
+    t.extend(&e.name);
+    t.push(b'"');
+    t.resize(lead + 18, b' ');
+    t.push(if e.closed { b' ' } else { b'*' });
+    t.extend(e.file_type.letters().bytes());
+    t.push(if e.locked { b'<' } else { b' ' });
+    t.resize(27, b' ');
+    t
+}
+
 fn error(e: Error) -> DiskError {
     let kind = match e {
         Error::AlreadyExists(_) => DiskErrorKind::AlreadyExists,
@@ -213,6 +249,40 @@ impl DiskVolume for CbmVolume {
             .collect())
     }
 
+    /// As the drive sends it for `LOAD"$",8` and LIST shows it: the header
+    /// reversed, then a line per entry (its blocks as the line number),
+    /// then the blocks free (in a 1581 partition, its own).
+    fn listing(&self, dir: &[Vec<u8>]) -> Option<Listing> {
+        let mut header = b"0 ".to_vec();
+        header.extend(header_text(&self.0)?);
+        let entries = self
+            .0
+            .list(join(dir))
+            .ok()?
+            .iter()
+            .map(|e| {
+                let mut line = e.blocks.to_string().into_bytes();
+                line.push(b' ');
+                line.extend(entry_text(e));
+                line
+            })
+            .collect();
+        let free = if dir.is_empty() {
+            self.0.blocks_free()
+        } else {
+            self.0.dir_blocks_free(join(dir)).ok()?
+        };
+        let mut footer = free.to_string().into_bytes();
+        footer.push(b' ');
+        footer.extend(b"BLOCKS FREE.");
+        footer.resize(footer.len() + 13, b' ');
+        Some(Listing {
+            header,
+            entries,
+            footer,
+        })
+    }
+
     fn read(&self, path: &[Vec<u8>]) -> DiskResult<Vec<u8>> {
         self.0.read(join(path)).map_err(error)
     }
@@ -281,6 +351,44 @@ mod tests {
                 volume_id: id.to_vec(),
             })
             .unwrap()
+    }
+
+    /// A disk made in VICE, and its `LOAD"$",8` saved there as a program
+    /// (before that program was on the disk): the listing matches LIST's
+    /// lines byte for byte.
+    #[test]
+    fn listing_matches_the_drive() {
+        let vol = CbmDisks
+            .open(include_bytes!("../tests/data/dir.d64"))
+            .unwrap();
+        let prg = include_bytes!("../tests/data/dirlist.prg");
+        let mut lines = Vec::new();
+        let mut at = 2;
+        while prg[at] != 0 || prg[at + 1] != 0 {
+            let mut line = u16::from_le_bytes([prg[at + 2], prg[at + 3]])
+                .to_string()
+                .into_bytes();
+            line.push(b' ');
+            let end = at + 4 + prg[at + 4..].iter().position(|&b| b == 0).unwrap();
+            line.extend(&prg[at + 4..end]);
+            lines.push(line);
+            at = end + 1;
+        }
+        let l = vol.listing(&[]).unwrap();
+        assert_eq!(l.header, lines[0]);
+        assert_eq!(l.entries.len(), 6);
+        assert_eq!(l.entries[..5], lines[1..6]);
+        let mut last = l.entries[5].clone();
+        last.splice(..1, *b"0");
+        let mut footer = l.footer.clone();
+        footer.splice(..3, *b"659");
+        assert_eq!(
+            (last, footer),
+            (
+                b"0    \"DIRLIST\"          PRG  ".to_vec(),
+                lines[6].clone()
+            )
+        );
     }
 
     #[test]

@@ -72,22 +72,31 @@ jobs:
           mkdir -p "$dir/fonts"
           cp LICENSE README.md apps/edit-cbm/THIRD_PARTY.txt "$dir/"
           cp assets/fonts/ui/OFL.txt "$dir/fonts/Noto Sans OFL.txt"
-          # No icons, desktop files or macOS app bundle yet: just the
-          # program.
           case "${{ runner.os }}" in
             Linux)
               cp target/release/edit-cbm "$dir/"
-              # tar keeps the program executable.
+              cp packaging/linux/install.sh packaging/linux/edit-cbm.desktop "$dir/"
+              mkdir "$dir/icons"
+              cp assets/icons/edit-cbm-*.png "$dir/icons/"
+              # tar keeps the programs executable.
               tar czf "$dir.tar.gz" "$dir"
               echo "PACKAGE=$dir.tar.gz" >> "$GITHUB_ENV"
               ;;
             Windows)
-              cp target/release/edit-cbm.exe "$dir/"
+              cp target/release/edit-cbm.exe assets/icons/edit-cbm.ico "$dir/"
               7z a -tzip "$dir.zip" "$dir" > /dev/null
               echo "PACKAGE=$dir.zip" >> "$GITHUB_ENV"
               ;;
             macOS)
-              cp target/release/edit-cbm "$dir/"
+              app="$dir/Edit CBM.app/Contents"
+              mkdir -p "$app/MacOS" "$app/Resources"
+              cp target/release/edit-cbm "$app/MacOS/"
+              cp assets/icons/edit-cbm.icns "$app/Resources/"
+              sed -e "s/MACOS_MIN/$MACOSX_DEPLOYMENT_TARGET/g" -e "s/VERSION/$version/g" \
+                packaging/macos/Info.plist > "$app/Info.plist"
+              # Ad-hoc signature (not notarized): macOS still asks the
+              # first time it's opened.
+              codesign --force --deep --sign - "$dir/Edit CBM.app"
               ditto -c -k --keepParent "$dir" "$dir.zip"
               echo "PACKAGE=$dir.zip" >> "$GITHUB_ENV"
               ;;

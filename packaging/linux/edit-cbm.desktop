@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Edit CBM
+Comment=Edit Commodore PETSCII text and tokenized BASIC files
+Exec=edit-cbm %f
+Icon=edit-cbm
+Terminal=false
+Categories=Utility;TextEditor;
+StartupWMClass=edit-cbm
+MimeType=text/plain;

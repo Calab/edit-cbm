@@ -9,6 +9,40 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 `tmp/PLAN.md` and `tmp/SYSTEMS.md` (the agreed plan and every answer
 Steve has given).
 
+## Status (2026-11-28)
+All on `main`, 12 commits (last e0ea1ee); no remote pushed from here.
+- **Built and committed:** C64, VIC-20, PET / PET 8032 and C128 (40
+  and 80 columns), each window one system and switchable (System menu,
+  settings kept per system). Keyboards follow each KERNAL's tables
+  (CTRL = right Ctrl, C= = left Alt). Colour and RVS codes act and can be
+  hidden (Show Codes F5, Act on Codes F6, Highlight Codes Shift+F5,
+  charset F7 or Shift+C=). Tokenized BASIC 1, 2, 4, 7 and Simons' BASIC
+  open and save as PRG, matching VICE / the cartridge byte for byte. The
+  Image Manager works over cbm-disk (D64/D71/D81). Window minimum 704 x
+  600.
+- **Done but not committed:** Export in Commodore terms (Unicode /
+  Standard / ASCII) and Import reading `{$hh}` tags back (unknown
+  characters become `?` and are counted); icons from the C64 ROM's A,
+  Linux and macOS packaging, CI packaging them; full README; new samples
+  per system.
+- **Under way, not committed:** the `LOAD"$"` listing view in the Image
+  Manager ("As LOAD"$" lists" switch; `DiskVolume::listing`,
+  `retro_core::disk::Listing`), checked against a VICE disk in
+  `apps/edit-cbm/tests/data/`.
+- **Fonts (2026-11-28):** Steve has `C64.bin`, `VIC20.bin`, `PET.bin`,
+  `C128.bin`, byte-for-byte copies of the Commodore ROMs in VICE; he
+  chose to use them anyway, as VChar64 and cbm-font-editor do. They're
+  kept in `private/fonts/` (git-ignored, with all of `/private`). The
+  program reads fonts at start-up (not built in) from `assets/fonts`,
+  then `assets/fonts/fonts`, then `fonts-dev` (`load_fonts` in
+  `main.rs`, `Model.font_file`); it doesn't look in `private/` yet.
+  Whether to commit or package them is Steve's call: ask first.
+- Third-party sample disks and programs in `samples/C64`, `C128`, `PET`,
+  `VIC-20` stay uncommitted (Steve, 2026-11-28): the repo is public. Print ignores colours. `{` `}` and
+  C64 Shift++ have no key. C16/Plus4 maybe later.
+- Per-topic notes and decisions: `tmp/COLOURS.md`, `MULTISYSTEM.md`,
+  `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`.
+
 ## Working with Steve
 - Steve Norton, the author: expert in the 8-bit machines, new to Rust;
   explain cargo steps plainly. VS Code on Ubuntu.

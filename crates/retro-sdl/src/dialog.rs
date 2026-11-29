@@ -285,7 +285,7 @@ impl Dialog {
         }
     }
 
-    /// Buttons: 0 = Atari font, 1 = Standard, 2 = ASCII, 3 = Cancel.
+    /// Buttons: 0 = Unicode, 1 = Standard, 2 = ASCII, 3 = Cancel.
     pub fn export(file_name: &str) -> Self {
         Self {
             purpose: Purpose::Export,
@@ -293,17 +293,17 @@ impl Dialog {
             text: format!(
                 "Export \"{file_name}\" as PC text:\n\
                  \n\
-                 {BOLD}Atari Font{BOLD}: UTF-8 for the EightBit Atari font;\n\
-                 every character exact.\n\
-                 {BOLD}Standard{BOLD}: UTF-8 with ordinary Unicode symbols,\n\
-                 for any font. Most inverse characters can't be\n\
-                 shown and export as normal ones.\n\
-                 {BOLD}ASCII{BOLD}: plain text, other characters as {{tags}}\n\
-                 such as {{CLEAR}}, {{CTRL-A}} and {{INV}}...{{/INV}}.\n\
+                 {BOLD}Unicode{BOLD}: UTF-8, every character exact: ASCII,\n\
+                 £ and the arrows as themselves, the rest in the Private\n\
+                 Use Area (U+E000 + code), as the clipboard has them.\n\
+                 {BOLD}Standard{BOLD}: UTF-8 for any font. Graphics and control\n\
+                 codes have no standard Unicode and export as ?.\n\
+                 {BOLD}ASCII{BOLD}: plain text, other codes as tags such as\n\
+                 {{$93}} (CLR) and {{$05}} (WHT).\n\
                  \n\
-                 File > Import reads all three back."
+                 File > Import reads Unicode and ASCII back exactly."
             ),
-            buttons: vec!["Atari Font", "Standard", "ASCII", "Cancel"],
+            buttons: vec!["Unicode", "Standard", "ASCII", "Cancel"],
             focus: 0,
             cancel: 3,
             button_rects: Vec::new(),
@@ -322,8 +322,8 @@ impl Dialog {
             title: "Export".into(),
             text: format!(
                 "{what} no standard Unicode equivalent\n\
-                 (inverse video) and will be exported as normal characters.\n\
-                 Exporting in Atari font or ASCII keeps them."
+                 (graphics and control codes) and will be exported as ?.\n\
+                 Exporting as Unicode or ASCII keeps them."
             ),
             buttons: vec!["Export Anyway", "Cancel"],
             focus: 1,

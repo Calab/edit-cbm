@@ -9,7 +9,7 @@
 
 use std::path::PathBuf;
 
-use retro_core::disk::{DateTime, DiskEntry, DiskVolume};
+use retro_core::disk::{DateTime, DiskEntry, DiskVolume, Listing};
 use sdl2::pixels::Color;
 use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas, Texture};
@@ -33,6 +33,8 @@ pub enum Mode {
 pub enum Field {
     Tree,
     Files,
+    /// Show the files as the machine lists them (`LOAD"$",8`).
+    Listing,
     /// The File name box (Save to Image).
     Name,
     /// The file type beside it, on disks whose files have types.
@@ -49,6 +51,14 @@ const CHOOSE: &str = "Choose Image...";
 const NEW_DIR: &str = "Create Directory...";
 const NEW_IMAGE: &str = "New Image...";
 const CANCEL: &str = "Cancel";
+const LISTING: &str = "As LOAD\"$\" lists";
+
+/// The widest line of a machine's listing, in characters.
+const LISTING_COLS: i32 = 32;
+
+/// Lines of a listing to draw: where, and each character with whether
+/// it's reversed.
+type ListingLines = Vec<(i32, i32, Vec<(u8, bool)>)>;
 
 /// The longest name: 8 characters, a dot and 3 more.
 const NAME_MAX: usize = 12;
@@ -65,6 +75,8 @@ pub struct TreeRow {
     pub depth: usize,
     /// Its entries, or why they can't be listed.
     pub entries: Result<Vec<DiskEntry>, String>,
+    /// The machine's own listing of it, if the disk has one.
+    pub listing: Option<Listing>,
 }
 
 /// What a click or key asks the app to do.
@@ -131,6 +143,8 @@ pub struct ImagePage {
     pub can_new_image: bool,
     pub tree: Vec<TreeRow>,
     pub has_dates: bool,
+    /// Show the files as the machine lists them, where the disk can.
+    pub listing: bool,
     /// The directory shown (an index into `tree`).
     pub dir: usize,
     /// The selected entry of that directory.
@@ -179,6 +193,7 @@ impl ImagePage {
             can_new_image: false,
             tree: Vec::new(),
             has_dates: false,
+            listing: false,
             dir: 0,
             selected: 0,
             name: Vec::new(),
@@ -291,6 +306,7 @@ impl ImagePage {
             _ => Vec::new(),
         };
         self.tree.push(TreeRow {
+            listing: vol.listing(&path),
             path: path.clone(),
             label,
             depth,
@@ -321,6 +337,19 @@ impl ImagePage {
             Some(Ok(list)) => list,
             _ => &[],
         }
+    }
+
+    /// The disk can be shown as the machine lists it.
+    fn can_list(&self) -> bool {
+        self.tree.first().is_some_and(|t| t.listing.is_some())
+    }
+
+    /// The shown directory as the machine lists it, if that's chosen.
+    fn shown_listing(&self) -> Option<&Listing> {
+        self.tree
+            .get(self.dir)
+            .and_then(|t| t.listing.as_ref())
+            .filter(|_| self.listing)
     }
 
     /// The selected entry's path in the image, if it's a file.
@@ -515,15 +544,20 @@ impl ImagePage {
     /// The controls in Tab order, leaving out greyed-out ones.
     fn order(&self) -> Vec<Field> {
         match self.mode {
-            Mode::Open => vec![
-                Field::Tree,
-                Field::Files,
-                Field::Choose,
-                Field::Go,
-                Field::Cancel,
-            ],
+            Mode::Open => {
+                let mut v = vec![Field::Tree, Field::Files];
+                if self.can_list() {
+                    v.push(Field::Listing);
+                }
+                v.extend([Field::Choose, Field::Go, Field::Cancel]);
+                v
+            }
             Mode::Save => {
-                let mut v = vec![Field::Tree, Field::Files, Field::Name];
+                let mut v = vec![Field::Tree, Field::Files];
+                if self.can_list() {
+                    v.push(Field::Listing);
+                }
+                v.push(Field::Name);
                 if !self.file_types.is_empty() {
                     v.push(Field::FileType);
                 }
@@ -654,6 +688,7 @@ impl ImagePage {
         self.follow = true;
         match self.focus {
             Field::Choose if press => return Action::Choose,
+            Field::Listing if press => self.listing = !self.listing,
             Field::NewDir if press => self.open_new_dir(),
             Field::NewImage if press => return Action::OpenNewImage,
             Field::Go if press => return self.go(),
@@ -775,6 +810,10 @@ impl ImagePage {
                     Action::None
                 }
                 Field::Choose => Action::Choose,
+                Field::Listing => {
+                    self.listing = !self.listing;
+                    Action::None
+                }
                 Field::NewDir => {
                     self.open_new_dir();
                     Action::None
@@ -834,6 +873,7 @@ impl ImagePage {
         pad: i32,
         cell: i32,
         warning: Color,
+        (screen_fg, screen_bg): (Color, Color),
     ) {
         let t = &THEME;
         canvas.set_blend_mode(BlendMode::BLEND);
@@ -877,8 +917,14 @@ impl ImagePage {
         };
         // Each list has a column of scroll arrows at its right.
         let arrow_w = lh;
-        let files_w =
+        let mut files_w =
             pad * 2 + mark_w + name_w + kind_w + blocks_w + size_w + date_w + pad * 2 + arrow_w;
+        // The machine's listing: up to 32 characters a line ("3160 " and
+        // an entry's 27).
+        let listing = self.shown_listing().cloned();
+        if listing.is_some() {
+            files_w = files_w.max(cell * LISTING_COLS + pad * 4 + arrow_w);
+        }
         // The directories are 16 characters wide, or the disk's title.
         let tree_cells = self.title.as_ref().map_or(16, |t| t.len().max(16)) as i32;
         let want_w = cell * tree_cells + pad * 4 + files_w + pad * 12;
@@ -918,6 +964,9 @@ impl ImagePage {
         // and the box they're clipped to.
         let glyphs: Vec<(i32, i32, Vec<u8>, Color, Rect)>;
         let mut small_title = None;
+        // The machine's listing: character size, the box, and each line
+        // (where, and its characters, reversed or not).
+        let mut listing_draw: Option<(i32, Rect, ListingLines)> = None;
         {
             let mut ui = Ui {
                 canvas: &mut *canvas,
@@ -995,12 +1044,19 @@ impl ImagePage {
             let blocks_r = kind_x + kind_w + blocks_w - pad * 3;
             let size_r = name_x + name_w + kind_w + blocks_w + size_w;
             ui.font.draw(ui.canvas, files_x, y, "Files", t.text);
-            if !self.tree.is_empty() && kinds {
+            if self.can_list() {
+                let label = LISTING;
+                let lw = ui.lh * 2 / 3 + pad * 2 + ui.font.measure(label);
+                ui.checkbox(Field::Listing, rx - lw, y, label, self.listing);
+            }
+            if listing.is_some() {
+                // The listing has its own headings.
+            } else if !self.tree.is_empty() && kinds {
                 ui.font.draw(ui.canvas, kind_x, y, "Type", t.dim);
                 let bw = ui.font.measure("Blocks");
                 ui.font.draw(ui.canvas, blocks_r - bw, y, "Blocks", t.dim);
             }
-            if !self.tree.is_empty() {
+            if !self.tree.is_empty() && listing.is_none() {
                 let sw = ui.font.measure("Bytes");
                 ui.font.draw(ui.canvas, size_r - sw, y, "Bytes", t.dim);
                 if self.has_dates {
@@ -1039,8 +1095,14 @@ impl ImagePage {
                 more,
             ));
 
-            // The files.
+            // The files. The listing's first and last lines (the disk
+            // name, BLOCKS FREE.) stay in view above and below them.
             let n = self.entries().len();
+            let rows = if listing.is_some() {
+                rows.saturating_sub(2).max(1)
+            } else {
+                rows
+            };
             self.files_rows = rows;
             if self.follow && self.selected < self.files_top {
                 self.files_top = self.selected;
@@ -1050,12 +1112,47 @@ impl ImagePage {
             self.follow = false;
             self.files_top = self.files_top.min(n.saturating_sub(rows));
             list_frame(ui.canvas, files_box);
+            if let Some(l) = &listing {
+                // The machine's screen: its colours and characters, the
+                // selected entry reversed. Half-size characters if the
+                // lines don't fit (still 8x8 pixels, at zoom 2 and up).
+                let inner = files_box.width() as i32 - pad * 2 - arrow_w;
+                let lcell = if cell * LISTING_COLS > inner && cell >= 16 {
+                    cell / 2
+                } else {
+                    cell
+                };
+                let inside = Rect::new(
+                    files_box.x() + 1,
+                    files_box.y() + 1,
+                    files_box.width() - 2 - arrow_w as u32,
+                    files_box.height() - 2,
+                );
+                ui.canvas.set_draw_color(screen_bg);
+                let _ = ui.canvas.fill_rect(inside);
+                let lx = files_x + pad * 2;
+                let line_y = |k: usize| list_top + pad / 2 + k as i32 * row_h;
+                let gy = |k: usize| line_y(k) + (row_h - lcell) / 2;
+                let mut lines = vec![(lx, gy(0), list_line(&l.header, false))];
+                let shown = l.entries.iter().enumerate().skip(self.files_top).take(rows);
+                let mut k = 1;
+                for (i, line) in shown {
+                    let r = Rect::new(files_x + 1, line_y(k), inside.width(), row_h as u32);
+                    let on = i == self.selected;
+                    lines.push((lx, gy(k), list_line(line, on)));
+                    self.rows.push((r, Field::Files, i));
+                    k += 1;
+                }
+                lines.push((lx, gy(k), list_line(&l.footer, false)));
+                listing_draw = Some((lcell, inside, lines));
+            }
             ui.canvas.set_clip_rect(files_box);
             let empty = match self.tree.get(self.dir).map(|t| &t.entries) {
                 Some(Err(e)) => Some(format!("Can't list it: {e}")),
                 Some(Ok(l)) if l.is_empty() => Some("No files".into()),
                 _ => None,
-            };
+            }
+            .filter(|_| listing.is_none());
             if let Some(text) = empty {
                 ui.font
                     .draw(ui.canvas, files_x + pad * 2, list_top + pad, &text, t.dim);
@@ -1064,7 +1161,7 @@ impl ImagePage {
                 .entries()
                 .iter()
                 .skip(self.files_top)
-                .take(rows)
+                .take(if listing.is_some() { 0 } else { rows })
                 .cloned()
                 .collect();
             for (k, e) in entries.iter().enumerate() {
@@ -1223,6 +1320,27 @@ impl ImagePage {
                 origin_y: y,
             };
             grid.codes(0, 0, &codes, fg);
+        }
+        if let Some((lcell, clip, lines)) = listing_draw {
+            canvas.set_clip_rect(clip);
+            for (x, y, chars) in lines {
+                let mut grid = Grid {
+                    canvas: &mut *canvas,
+                    atlas: &mut *atlas,
+                    cell: lcell as u32,
+                    cell_w: lcell as u32,
+                    origin_x: x,
+                    origin_y: y,
+                };
+                for (col, &(code, reversed)) in chars.iter().enumerate() {
+                    if reversed {
+                        grid.fill(col, 0, 1, screen_fg);
+                        grid.codes(col, 0, &[code], screen_bg);
+                    } else {
+                        grid.codes(col, 0, &[code], screen_fg);
+                    }
+                }
+            }
         }
         canvas.set_clip_rect(None);
         if let Some((x, y, codes)) = small_title {
@@ -1470,6 +1588,22 @@ fn scroll_arrows(
 }
 
 /// A list's white box and border.
+/// A listing line's characters as LIST prints them: RVS ON ($12) and
+/// OFF ($92) reverse what follows (and take no room); all of it reversed
+/// again if `selected`.
+fn list_line(line: &[u8], selected: bool) -> Vec<(u8, bool)> {
+    let mut reverse = false;
+    let mut out = Vec::new();
+    for &c in line {
+        match c {
+            0x12 => reverse = true,
+            0x92 => reverse = false,
+            _ => out.push((c, reverse != selected)),
+        }
+    }
+    out
+}
+
 fn list_frame(canvas: &mut Canvas<Window>, r: Rect) {
     canvas.set_draw_color(Color::RGB(0xFF, 0xFF, 0xFF));
     let _ = canvas.fill_rect(r);

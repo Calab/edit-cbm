@@ -46,8 +46,10 @@ pub struct Model {
     pub vdc: bool,
     /// The file formats it reads and writes.
     pub formats: &'static [&'static dyn FileFormat],
-    /// The development character ROM's name in `fonts-dev`.
+    /// The character ROM's name in `fonts-dev`.
     pub rom_file: &'static str,
+    /// The character set file's name in `assets/fonts`.
+    pub font_file: &'static str,
     /// The colours, and functions for the colour picker.
     pub colours: &'static [palette::Colour],
     pub rgb: fn(u8, u8) -> (u8, u8, u8),
@@ -82,6 +84,7 @@ pub static C64: Model = Model {
     vdc: false,
     formats: crate::C64_FORMATS,
     rom_file: "c64-chargen.bin",
+    font_file: "C64.bin",
     colours: &palette::C64,
     rgb: palette::c64_rgb,
     label: palette::c64_label,
@@ -108,6 +111,7 @@ pub static VIC20: Model = Model {
     vdc: false,
     formats: crate::VIC20_FORMATS,
     rom_file: "vic20-chargen.bin",
+    font_file: "VIC20.bin",
     colours: &palette::VIC20,
     rgb: palette::vic20_rgb,
     label: palette::vic20_label,
@@ -136,6 +140,7 @@ const PET_40: Model = Model {
     vdc: false,
     formats: crate::PET_FORMATS,
     rom_file: "pet-chargen.bin",
+    font_file: "PET.bin",
     colours: &palette::PET,
     rgb: palette::pet_rgb,
     label: palette::pet_label,
@@ -176,6 +181,7 @@ const C128_40_MODEL: Model = Model {
     vdc: false,
     formats: crate::C128_FORMATS,
     rom_file: "c128-chargen.bin",
+    font_file: "C128.bin",
     colours: &palette::C64,
     rgb: palette::c64_rgb,
     label: palette::c64_label,

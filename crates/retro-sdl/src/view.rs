@@ -105,6 +105,7 @@ impl App {
 
         // The disk image page, under any dialog it leads to (Replace?).
         if let Some(mut p) = self.image_page.take() {
+            let screen = self.screen_colors();
             let cell = 8 * (2.0 * self.ratio).round().max(1.0) as i32;
             p.draw(
                 canvas,
@@ -114,6 +115,7 @@ impl App {
                 self.prefs_pad,
                 cell,
                 crate::render::rgb(self.sys.palette.warning),
+                (screen.text, screen.background),
             );
             self.image_page = Some(p);
         }

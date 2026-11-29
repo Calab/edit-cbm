@@ -220,6 +220,8 @@ pub struct App {
     pub fonts: Option<FontsPage>,
     /// The Open from Image page, when open.
     pub image_page: Option<ImagePage>,
+    /// The image pages show the machine's listing (kept while running).
+    image_listing: bool,
     /// A new, blank image waiting for the Save dialog to say where it
     /// goes.
     new_image_bytes: Option<Vec<u8>>,
@@ -332,6 +334,7 @@ impl App {
             print: None,
             fonts: None,
             image_page: None,
+            image_listing: false,
             new_image_bytes: None,
             menus,
             context_menu: menu::context_menu(),
@@ -2316,6 +2319,7 @@ impl App {
     /// An empty image page; New Image works if the machine can format.
     fn new_image_page(&self, mode: image_page::Mode) -> ImagePage {
         let mut page = ImagePage::new(mode);
+        page.listing = self.image_listing;
         page.can_new_image = self
             .spec
             .disks
@@ -3604,6 +3608,7 @@ impl App {
         }
         if let Some(p) = &mut self.image_page {
             let action = p.key(k, shift);
+            self.image_listing = p.listing;
             // Typing goes on into the File name box.
             self.swallow_text = !p.wants_text();
             self.image_action(action);
@@ -3898,6 +3903,7 @@ impl App {
         }
         if let Some(p) = &mut self.image_page {
             let action = p.click(x, y, clicks >= 2);
+            self.image_listing = p.listing;
             self.image_action(action);
             return;
         }

@@ -1,8 +1,13 @@
 # Edit CBM
 
-A text and BASIC editor for Commodore computer files (C64 first; the
-VIC-20, PET and C128 to follow), built from
-[Edit Atari](https://github.com/Calab/edit_atari).
+A text and BASIC editor for Commodore 8-bit computer files, for Linux,
+Windows and macOS. It edits PETSCII text (`SEQ` files) and tokenized BASIC
+programs (`PRG` files) for the C64, VIC-20, PET and C128, in each machine's
+own screen, colours and keyboard, and reads and writes the files on D64, D71
+and D81 disk images.
+
+It is built from [Edit Atari](https://github.com/Calab/edit_atari), and works
+the same way wherever the machines allow.
 
 > [!WARNING]
 > **Use at your own risk. There is no warranty.** You are responsible for
@@ -10,46 +15,235 @@ VIC-20, PET and C128 to follow), built from
 > lost or damaged files, disk images or data** (see `LICENSE`, sections
 > 15 and 16).
 
-**Early development.** So far it opens, edits and saves:
+**Early development.** No Commodore character set is built in yet, so the
+characters show as boxes unless you supply a character ROM (see
+[Character sets](#character-sets)).
 
-- PETSCII text (`.SEQ`) and tokenized BASIC programs (`.PRG`): BASIC 2.0
-  (C64, VIC-20, PET), BASIC 4.0 and 1.0 (PET) and Simons' BASIC (C64),
-  stored exactly as typing them in on the machine would;
-- files on D64, D71 and D81 disk images (File > Open from Image, Save to
-  Image, New Image);
+## Features
 
-in the screen of a C64, VIC-20, PET or PET 8032 (the System menu
-switches): the machine's width, colours, keyboard and its Graphics and
-Mixed case character sets (F7 or Shift+C= switches between them).
+- **Six systems**, chosen from the System menu, each window its own: C64,
+  VIC-20, PET (40 columns), PET 8032 (80 columns), C128 (40 columns) and
+  C128 80 (80 columns). Each has its own screen width, colours, keyboard
+  and settings. Opening a program switches the window to the machine it's
+  for.
+- **All 256 PETSCII codes** in the machine's Graphics and Mixed case
+  character sets (F7 or Shift+C= switches between them).
+- **Colour and control codes act as on the machine**: the text after
+  `{RED}` is red, after `{RVS ON}` reversed (until `{RVS OFF}`), and on the
+  C128's 80-column screen underline, flash and the character set change
+  per character. The codes themselves stay visible, each in the colour it
+  sets, or:
+  - **F5** hides every control code outside quotes, so the screen looks
+    as the machine would show the text;
+  - **Shift+F5** shows the codes in a colour of their own;
+  - **F6** shows the text in the screen's colours, codes only.
+- **The machine's keyboard on a PC keyboard**, taken from each machine's
+  own ROM tables:
+  - **Right Ctrl** is the CTRL key and **left Alt** the C= key (either can
+    be changed in Preferences). CTRL+1-8 and C=+1-8 type the colours,
+    CTRL+9 and 0 RVS ON and OFF, C=+letter the graphics.
+  - The cursor keys, Home, Insert and Delete edit; with CTRL held they type
+    their codes instead ({DOWN}, {CLR}, {INST}...), as do CTRL+F1 to F8.
+  - Keys the PC lacks: `` ` `` is ←, `^` is ↑, `\` is £, `~` is π.
+  - PET: the graphics keyboard; left Alt types the graphic on each key,
+    Tab is RVS. C128: Esc is ESC, F12 HELP.
+  - Help > Keyboard Help (F1) lists each system's keys.
+- **Tokenized BASIC**, stored exactly as typing the lines in on the machine
+  would: BASIC 2.0 (C64, VIC-20, PET), BASIC 4.0 and 1.0 (PET), BASIC 7.0
+  (C128) and Simons' BASIC (C64). Each tokenizer is ported from the
+  machine's (or cartridge's) own ROM and checked byte for byte against
+  programs typed into VICE.
+- **Disk images**: open and save files on D64, D71 and D81 images, in
+  1581 partitions too, with their file types; make new images.
+- 40 columns (22 on the VIC-20, 80 on the PET 8032 and C128 80), or
+  wrapping at the window width (F4).
+- Line numbers beside the screen (Options > Line Numbers), a line-length
+  warning at the screen editor's logical line, Find and Replace, Go to
+  Line, Print to PDF, undo and redo, and copy and paste with the PC.
 
-## Building
+## Systems
 
-Install Rust (https://rustup.rs), then in this folder:
+| System | Screen | Colours at power-on | BASIC | Programs load at |
+|---|---|---|---|---|
+| C64 | 40 columns | light blue on blue | 2.0, Simons' BASIC | `$0801` |
+| VIC-20 | 22 columns | blue on white, cyan border | 2.0 | `$1001`, `$0401` (+3K), `$1201` (+8K and up) |
+| PET | 40 columns | green on black | 4.0, 2.0, 1.0 | `$0401` |
+| PET 8032 | 80 columns | green on black | 4.0, 2.0, 1.0 | `$0401` |
+| C128 | 40 columns | light green on dark grey | 7.0 | `$1C01` |
+| C128 80 | 80 columns | light cyan on black | 7.0 | `$1C01` |
 
-```
-cargo run --release -p edit-cbm -- [FILE]
-```
+The 80-column screens draw each character's full 8x8 pixels at half the
+width. Each system keeps its own colours, character set, fonts and
+line-length warning (Options > Preferences).
 
-SDL2 is built in, so on Linux it needs a C compiler, CMake and the X11
-or Wayland development packages (see `.github/workflows/build.yml`).
+## File types
+
+| Extension | What it is |
+|---|---|
+| `.PRG` | A BASIC program, tokenized as the machine saves it |
+| `.SEQ` | PETSCII text: a carriage return (`$0D`) ends each line |
+| `.TXT` | The same |
+
+- **Opening** reads a program as `LIST` shows it, and picks the machine
+  from where it loads. Anything that isn't a program opens as PETSCII
+  text, byte for byte.
+- **Saving a program** tokenizes each line as typing it in would:
+  keywords outside quotes, `REM` and `DATA`, `?` as PRINT, abbreviations
+  (`gO` is GOTO); lines sorted by number, and a number alone deletes its
+  line. Save warns first about lines it can't store and characters BASIC
+  would drop.
+- **Memory**: a program bigger than its machine's BYTES FREE gets a
+  warning; on the VIC-20 it can be moved to a larger memory set-up. A new
+  VIC-20 program asks which set-up it's for.
+- **Machine code after a program** (a `SYS` loader) is kept and saved after
+  it again; opening offers to strip it off.
+- **File > Save Listing As** saves a program as PETSCII text, control codes
+  and all; open it later and save it as `.PRG` to tokenize it again.
+- **File > Export** writes PC text: Unicode (every character exact, as the
+  clipboard has them), Standard (any font; graphics become `?`) or ASCII
+  (other codes as tags such as `{$93}`). **File > Import** reads PC text
+  back as PETSCII.
+
+Help > File Types has the details.
+
+## Disk images
+
+File > Open from Image and Save to Image read and write the files on
+CBM DOS disks:
+
+| Image | Drive |
+|---|---|
+| `.D64` | 1541 (35 or 40 tracks) |
+| `.D71` | 1571 |
+| `.D81` | 1581, with its partitions as directories |
+
+- The file list shows each file's type (`PRG`, `SEQ`, `*PRG` not closed,
+  `PRG<` locked), blocks and bytes; the disk's name and ID are above the
+  directories.
+- A file opened from an image stays linked to it: Save writes it back,
+  keeping its type. Save to Image chooses PRG, SEQ or USR.
+- Create Directory makes a 1581 partition (3 tracks or more). New Image
+  makes a blank 1541, 1571 or 1581 disk with a name and ID.
+- An image file that's read-only on the PC is never changed. Don't save to
+  an image mounted in an emulator: it keeps its own copy and can write it
+  back over the editor's changes.
+
+The disk images are handled by
+[cbm-disk](https://github.com/Calab/cbm-disk).
 
 ## Character sets
 
-No Commodore character set is built in yet, so the characters are drawn
-as boxes. For development, put the character ROMs (4096 bytes each) in
-`fonts-dev`, beside the program or in the folder above
-it, for example from VICE:
+No Commodore character set is built into the program yet. Until one is,
+characters are drawn as boxes, unless you give the editor character ROMs you
+own:
+
+- **Options > Fonts** loads a character ROM file for each set (a 4096-byte
+  C64 or C128 ROM, or a 2048-byte PET ROM).
+- **Character ROM files in `assets/fonts`** (or `assets/fonts/fonts`)
+  beside the program, or in a folder above it, are loaded at start-up:
+  `C64.bin`, `VIC20.bin`, `PET.bin` and `C128.bin`. A longer file gives
+  its first part (the first 4096 bytes of the C128's 8K ROM, the first
+  2048 of a 4K PET ROM).
+- **For development**, ROM files in a `fonts-dev` folder beside the program
+  (or in the folder above it) are loaded at start-up, for example from
+  VICE:
+
+  ```
+  mkdir -p fonts-dev
+  cp /usr/share/vice/C64/chargen-901225-01.bin fonts-dev/c64-chargen.bin
+  cp /usr/share/vice/VIC20/chargen-901460-03.bin fonts-dev/vic20-chargen.bin
+  cp /usr/share/vice/PET/characters-2.901447-10.bin fonts-dev/pet-chargen.bin
+  head -c 4096 /usr/share/vice/C128/chargen-390059-01.bin > fonts-dev/c128-chargen.bin
+  ```
+
+  `fonts-dev` is git-ignored: the ROMs are Commodore's and must never be
+  committed or built into the program.
+
+## Installing
+
+Download the package for your computer from the
+[Releases](https://github.com/Calab/edit-cbm/releases) page (or a build
+from the Actions page):
+
+- **Windows**: unzip it anywhere and run `edit-cbm.exe`. The program isn't
+  signed, so the first time Windows SmartScreen may say it "protected your
+  PC": choose *More info*, then *Run anyway*.
+- **macOS**: unzip it and drag *Edit CBM* to Applications. The app isn't
+  notarized by Apple, so the first time macOS refuses to open it: open
+  *System Settings > Privacy & Security*, scroll down and click *Open
+  Anyway* (on older macOS, right-click the app and choose *Open*).
+- **Linux**: unpack it and run `./install.sh` in its folder. That puts the
+  program in `~/.local/bin` and adds *Edit CBM* to your applications menu
+  with its icon. Or just run `./edit-cbm` from the folder.
+
+## Usage
 
 ```
-mkdir -p fonts-dev
-cp /usr/share/vice/C64/chargen-901225-01.bin fonts-dev/c64-chargen.bin
-cp /usr/share/vice/VIC20/chargen-901460-03.bin fonts-dev/vic20-chargen.bin
+edit-cbm FILE.PRG
 ```
 
-`fonts-dev` is git-ignored: the ROM is Commodore's and must not be
-committed or built into the program.
+If the file doesn't exist it is created when you save (Ctrl+S), as a
+program if its name ends in `.PRG`. You can also start the editor without
+a file and use File > Open.
 
-## Licence
+## Building
 
-GPL-3.0-or-later; see `LICENSE`. It comes with no warranty: see the
-warning at the top of this file.
+Install Rust from <https://rustup.rs> and CMake, then:
+
+```
+cargo build --release -p edit-cbm
+```
+
+The program is written to `target/release/edit-cbm`. SDL2 is compiled from
+source and linked in, so the result doesn't need SDL installed.
+
+On Linux, building SDL needs the X11/Wayland/audio development packages;
+see `.github/workflows/build.yml` for the list. GitHub Actions builds Linux,
+Windows and macOS (Apple Silicon and Intel) packages on every push; pushing
+a version tag such as `v1.0.0` also publishes them as a GitHub Release.
+
+The icons in `assets/icons` (PNG sizes, `.ico` for Windows, `.icns` for
+macOS) are the C64's `A` in its power-on colours, made with:
+
+```
+cargo run -p fontgen -- icon fonts-dev/c64-chargen.bin 01 2E2C9B 706DEB \
+    assets/icons/edit-cbm
+```
+
+### Developing in VS Code
+
+Open the folder in VS Code and install the recommended extensions when
+prompted (rust-analyzer, CodeLLDB, Even Better TOML). Then press **F5** to
+build and run the editor on `samples/SAMPLE.SEQ`, or pick "Edit CBM:
+choose a file" in the Run and Debug view.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `crates/retro-core` | Machine-independent editor: document, layout, colour codes, keyboard and disk image interfaces |
+| `crates/retro-sdl` | SDL2 window, drawing, pages and settings |
+| `crates/cbm` | Commodore specifics: PETSCII, the models, keyboards, BASIC dialects |
+| `apps/edit-cbm` | The program, and its disk images (through the cbm-disk library) |
+| `tools/fontgen` | Makes the icons (and converts pixel fonts to character sets) |
+| `assets/` | The interface font and program icons |
+| `packaging/` | Release extras: Linux menu entry and installer, macOS app details |
+| `samples/` | Sample files |
+
+`retro-core` and `retro-sdl` began as Edit Atari's and are maintained
+separately here. The test programs in `crates/cbm/tests/data` were typed
+into VICE and saved there: the `.txt` beside each is the keys typed.
+
+## Licences
+
+- The editor's source code is licensed under the GNU General Public License,
+  version 3 or later (see `LICENSE`). It comes with no warranty: see the
+  warning at the top of this file.
+- The menus and status bar use the system's interface font. When it can't
+  be found, the built-in Noto Sans (© Google, SIL Open Font License 1.1, see
+  `assets/fonts/ui/OFL.txt`) is used instead.
+- The libraries built into the program (SDL2 and Rust crates) are under
+  permissive licences (Zlib, MIT, Apache-2.0); they're listed in
+  `apps/edit-cbm/THIRD_PARTY.txt`. Regenerate it with `tools/third_party.sh`
+  after changing dependencies.
+- All of these are shown in the editor under Help > Licensing.

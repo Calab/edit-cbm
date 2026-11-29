@@ -41,7 +41,7 @@ impl Cbm {
     /// Commodore's, so it is read from a file when the program starts,
     /// never built in.
     pub fn set_builtin_rom(&mut self, rom: &[u8]) -> Result<(), String> {
-        let size = if self.model.rom_reversed { 4096 } else { 2048 };
+        let size = self.rom_size();
         if rom.len() != size {
             return Err(format!(
                 "{} bytes; a {} character ROM is {size}",
@@ -53,6 +53,12 @@ impl Cbm {
             *set = font::set_from_rom(rom, i, self.model.rom_reversed)?;
         }
         Ok(())
+    }
+
+    /// The size of the model's character ROM: 4096 bytes (Graphics then
+    /// Mixed case, each with its reversed half), or the PET's 2048.
+    pub fn rom_size(&self) -> usize {
+        if self.model.rom_reversed { 4096 } else { 2048 }
     }
 
     fn mixed(&self) -> bool {
@@ -120,6 +126,16 @@ fn vdc_effect(code: u8) -> Option<CodeEffect> {
         petscii::TO_GRAPHICS => CodeEffect::Charset(0),
         _ => return None,
     })
+}
+
+/// The code a `{$hh}` tag at the start of `s` names, if it starts with
+/// one.
+fn tag(s: &str) -> Option<u8> {
+    let t = s.get(..5)?;
+    if !t.starts_with("{$") || !t.ends_with('}') {
+        return None;
+    }
+    u8::from_str_radix(&t[2..4], 16).ok()
 }
 
 impl Machine for Cbm {
@@ -275,20 +291,41 @@ impl Machine for Cbm {
         petscii::looks_like_pc_text(bytes)
     }
 
+    /// PC text, as Export writes it: characters as on the clipboard, and
+    /// `{$hh}` tags (Export's ASCII form) as the codes they name. A
+    /// character the machine doesn't have becomes `?`, and is counted.
     fn import_text(&self, bytes: &[u8]) -> Decoded {
         let text = String::from_utf8_lossy(bytes);
+        let mut unknown = 0;
         let lines = text
             .lines()
             .map(|l| {
-                l.chars()
-                    .map(|c| self.code_for_char(c).unwrap_or(b'?'))
-                    .collect()
+                let mut out = Vec::new();
+                let mut rest = l;
+                while let Some(c) = rest.chars().next() {
+                    if let Some(code) = tag(rest) {
+                        out.push(code);
+                        rest = &rest[5..];
+                        continue;
+                    }
+                    out.push(self.code_for_char(c).unwrap_or_else(|| {
+                        unknown += 1;
+                        b'?'
+                    }));
+                    rest = &rest[c.len_utf8()..];
+                }
+                out
             })
             .collect();
+        let from = match unknown {
+            0 => "PC text".to_string(),
+            1 => "PC text (1 character with no Commodore equivalent, shown as ?)".into(),
+            n => format!("PC text ({n} characters with no Commodore equivalent, shown as ?)"),
+        };
         Decoded {
             lines,
             final_eol: true,
-            converted_from: Some("PC text".into()),
+            converted_from: Some(from),
             meta: Default::default(),
         }
     }
@@ -484,6 +521,21 @@ mod tests {
             rule.mask(b"\x93A\x02\"\x93\""),
             [true, false, true, false, false, false]
         );
+    }
+
+    #[test]
+    fn import_reads_exports_back() {
+        let m = Cbm::new(&model::C64);
+        // Every code, through each exact export and back.
+        let all: Vec<u8> = (0..=255).filter(|&c| c != petscii::CR).collect();
+        let ascii = m.export_ascii(&all);
+        assert_eq!(m.import_text(ascii.as_bytes()).lines, vec![all.clone()]);
+        let unicode = m.export_unicode(&all);
+        assert_eq!(m.import_text(unicode.as_bytes()).lines, vec![all]);
+        // Something with no Commodore character: ?, and counted.
+        let d = m.import_text("A\u{2603}{B}".as_bytes());
+        assert_eq!(d.lines, vec![b"A??B?".to_vec()]);
+        assert!(d.converted_from.unwrap().contains("3 characters"));
     }
 
     #[test]

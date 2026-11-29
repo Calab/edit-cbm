@@ -53,6 +53,20 @@ pub struct DiskEntry {
     pub kind: String,
 }
 
+/// A directory as the machine's own listing shows it (a Commodore disk's
+/// `LOAD"$",8` then `LIST`), each line in machine codes as LIST prints it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listing {
+    /// The first line: the disk's name and ID (with its own codes, e.g.
+    /// RVS ON).
+    pub header: Vec<u8>,
+    /// One line for each entry, in the order [`DiskVolume::list`] gives
+    /// them.
+    pub entries: Vec<Vec<u8>>,
+    /// The last line, e.g. `664 BLOCKS FREE.`.
+    pub footer: Vec<u8>,
+}
+
 /// What kind of problem a disk call had, for the cases the editor
 /// handles differently (asking "Replace?", for one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -255,6 +269,12 @@ pub trait DiskVolume {
     /// The entries in directory `dir` (`&[]` for the top one), in the
     /// order the disk keeps them.
     fn list(&self, dir: &[Vec<u8>]) -> DiskResult<Vec<DiskEntry>>;
+
+    /// Directory `dir` as the machine's own listing shows it, where the
+    /// disk has one.
+    fn listing(&self, _dir: &[Vec<u8>]) -> Option<Listing> {
+        None
+    }
 
     /// A file's contents.
     fn read(&self, path: &[Vec<u8>]) -> DiskResult<Vec<u8>>;
