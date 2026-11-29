@@ -15,7 +15,7 @@ the same way wherever the machines allow.
 > lost or damaged files, disk images or data** (see `LICENSE`, sections
 > 15 and 16).
 
-**Early development.** Characters are drawn from the Pet Me fonts (see
+Characters are drawn from the Pet Me fonts (see
 [Character sets](#character-sets)).
 
 ## Features
