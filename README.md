@@ -65,7 +65,8 @@ characters show as boxes unless you supply a character ROM (see
 - Line numbers beside the screen (View > Line Numbers), a line-length
   warning at the screen editor's logical line, Find and Replace, Go to
   Line, Print to PDF (monochrome, or in the screen's colours on white
-  or the screen's background), undo and redo, and copy and paste with the PC.
+  or the screen's background; with the hex view open it prints the whole
+  hex dump), undo and redo, and copy and paste with the PC.
 
 ## Systems
 

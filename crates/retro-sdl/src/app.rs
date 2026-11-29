@@ -2827,13 +2827,17 @@ impl App {
     pub fn open_print(&mut self) {
         self.close_menu();
         self.overlay = Overlay::None;
-        self.print = Some(PrintPage::new());
+        self.print = Some(PrintPage::new(self.hex.is_some()));
     }
 
     fn print_settings(&self) -> PrintSettings {
         PrintSettings {
             paper: self.config.print_paper,
-            columns: (!self.config.print_fill).then_some(self.sys.machine.screen_columns()),
+            columns: (!self.config.print_fill).then_some(if self.hex.is_some() {
+                self.hex_width()
+            } else {
+                self.sys.machine.screen_columns()
+            }),
             size: self.config.print_size as f32,
             aspect: if self.sys.machine.narrow_pixels() {
                 0.5
@@ -2843,7 +2847,7 @@ impl App {
                 1.0
             },
             header: self.config.print_header,
-            line_numbers: self.config.print_line_numbers,
+            line_numbers: self.config.print_line_numbers && self.hex.is_none(),
         }
     }
 
@@ -2876,7 +2880,14 @@ impl App {
         print_page::View {
             paper: usize::from(self.config.print_paper == Paper::A4),
             width: usize::from(self.config.print_fill),
-            native: format!("{} characters", self.sys.machine.screen_columns()),
+            native: format!(
+                "{} characters",
+                if self.hex.is_some() {
+                    self.hex_width()
+                } else {
+                    self.sys.machine.screen_columns()
+                }
+            ),
             size: self.config.print_size,
             colour: usize::from(self.config.print_colour),
             background: usize::from(self.config.print_screen_paper),
@@ -2963,10 +2974,17 @@ impl App {
     fn print_pdf(&self) -> (Vec<u8>, usize) {
         let s = self.print_settings();
         let (lines, look) = self.print_cells();
+        let title = match (self.hex.is_some(), self.hex_range()) {
+            (true, Some((first, last))) => {
+                format!("{} (Hex): ${first:04X}-{last:04X}", self.file_name())
+            }
+            (true, None) => format!("{} (Hex)", self.file_name()),
+            _ => self.file_name(),
+        };
         let pdf = retro_core::print::pdf(
             self.sys.machine.as_ref(),
             &lines,
-            &self.file_name(),
+            &title,
             self.spec.title,
             &s,
             &look,
@@ -3053,6 +3071,52 @@ impl App {
                 ink
             }
         };
+        let look = if screen_paper {
+            let (t, b) = (triple(c.text), triple(c.background));
+            let mix = |i: usize| ((u16::from(t[i]) * 11 + u16::from(b[i]) * 9) / 20) as u8;
+            Look {
+                paper: Some(b),
+                text: t,
+                numbers: [mix(0), mix(1), mix(2)],
+            }
+        } else {
+            Look::MONO
+        };
+        if self.hex.is_some() {
+            // The hex view as it is on screen: addresses in the highlight
+            // colour (grey in monochrome), the rest in the text colour.
+            let shade = |c: Color, grey: bool| {
+                if !colour {
+                    return if grey { [128; 3] } else { [0; 3] };
+                }
+                if screen_paper {
+                    triple(c)
+                } else {
+                    darken(triple(c))
+                }
+            };
+            let (text, address) = (shade(c.text, false), shade(c.codes, true));
+            let set = m.charset();
+            let rows = self
+                .hex_rows(usize::MAX / 2)
+                .into_iter()
+                .map(|r| {
+                    r.codes
+                        .iter()
+                        .zip(&r.reversed)
+                        .enumerate()
+                        .map(|(i, (&code, &reverse))| Cell {
+                            code,
+                            ink: if i < r.address { address } else { text },
+                            reverse,
+                            underline: false,
+                            set,
+                        })
+                        .collect()
+                })
+                .collect();
+            return (rows, look);
+        }
         let mut state = attrs::Attr::default();
         let mut out = Vec::new();
         for line in self.editor.doc.lines() {
@@ -3076,17 +3140,6 @@ impl App {
                     .collect(),
             );
         }
-        let look = if screen_paper {
-            let (t, b) = (triple(c.text), triple(c.background));
-            let mix = |i: usize| ((u16::from(t[i]) * 11 + u16::from(b[i]) * 9) / 20) as u8;
-            Look {
-                paper: Some(b),
-                text: t,
-                numbers: [mix(0), mix(1), mix(2)],
-            }
-        } else {
-            Look::MONO
-        };
         (out, look)
     }
 
@@ -3448,6 +3501,7 @@ impl App {
                     | About
                     | Preferences
                     | Fonts
+                    | Print
             )
         {
             self.hex = None;

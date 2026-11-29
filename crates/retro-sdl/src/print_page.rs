@@ -84,11 +84,14 @@ const ROWS: [&str; 8] = [
 pub struct PrintPage {
     focus: usize,
     hits: Vec<(Rect, Field, Op)>,
+    /// Printing the hex view: no line numbers.
+    hex: bool,
 }
 
 impl PrintPage {
-    pub fn new() -> Self {
+    pub fn new(hex: bool) -> Self {
         Self {
+            hex,
             // Enter saves straight away.
             focus: ORDER.iter().position(|&f| f == Field::Save).unwrap_or(0),
             hits: Vec::new(),
@@ -105,7 +108,12 @@ impl PrintPage {
 
     pub fn move_focus(&mut self, dir: isize) {
         let n = ORDER.len() as isize;
-        self.focus = (self.focus as isize + dir).rem_euclid(n) as usize;
+        loop {
+            self.focus = (self.focus as isize + dir).rem_euclid(n) as usize;
+            if !(self.hex && ORDER[self.focus] == Field::LineNumbers) {
+                break;
+            }
+        }
     }
 
     pub fn hit(&self, x: i32, y: i32) -> Option<(Field, Op)> {
@@ -154,7 +162,12 @@ impl PrintPage {
         let title_h = lh + pad * 2;
         let button_h = lh + pad * 2;
         // Title, the rows, the summary, then the buttons.
-        let h = title_h + pad * 3 + row * (ROWS.len() as i32 + 1) + pad * 2 + button_h + pad * 3;
+        let rows: Vec<&str> = ROWS
+            .iter()
+            .copied()
+            .filter(|&l| !(self.hex && l == "Line numbers"))
+            .collect();
+        let h = title_h + pad * 3 + row * (rows.len() as i32 + 1) + pad * 2 + button_h + pad * 3;
         let x0 = (width as i32 - w) / 2;
         let y0 = ((height as i32 - h) / 2).max(0);
 
@@ -166,7 +179,12 @@ impl PrintPage {
         canvas.set_draw_color(t.border);
         let _ = canvas.draw_line((x0, y0 + title_h), (x0 + w - 1, y0 + title_h));
         let _ = canvas.draw_rect(frame);
-        font.draw(canvas, x0 + pad * 4, y0 + pad, "Print to PDF", t.text);
+        let title = if self.hex {
+            "Print hex view to PDF"
+        } else {
+            "Print to PDF"
+        };
+        font.draw(canvas, x0 + pad * 4, y0 + pad, title, t.text);
 
         self.hits.clear();
         let mut ui = Ui {
@@ -182,7 +200,7 @@ impl PrintPage {
         let lx = x0 + pad * 4;
         let cx = lx + label_w + pad * 6;
         let mut y = y0 + title_h + pad * 3;
-        for label in ROWS {
+        for label in rows {
             ui.font.draw(ui.canvas, lx, y, label, t.text);
             match label {
                 "Paper" => {

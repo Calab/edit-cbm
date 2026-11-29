@@ -95,6 +95,30 @@ impl App {
         out
     }
 
+    /// The first and last addresses (or offsets) the view shows, if it
+    /// shows any bytes.
+    pub fn hex_range(&self) -> Option<(usize, usize)> {
+        let (bytes, program) = self.hex_bytes();
+        let (load, len) = if program && bytes.len() >= 2 {
+            (
+                u16::from_le_bytes([bytes[0], bytes[1]]) as usize,
+                bytes.len() - 2,
+            )
+        } else {
+            (0, bytes.len())
+        };
+        (len > 0).then(|| (load, (load + len - 1) & 0xFFFF))
+    }
+
+    /// The width of the widest row, in characters.
+    pub fn hex_width(&self) -> usize {
+        self.hex_rows(usize::MAX / 2)
+            .iter()
+            .map(|r| r.codes.len())
+            .max()
+            .unwrap_or(1)
+    }
+
     /// How many bytes the view shows.
     pub fn hex_len(&self) -> usize {
         let (bytes, program) = self.hex_bytes();
