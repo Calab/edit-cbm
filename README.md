@@ -15,8 +15,7 @@ the same way wherever the machines allow.
 > lost or damaged files, disk images or data** (see `LICENSE`, sections
 > 15 and 16).
 
-**Early development.** No Commodore character set is built in yet, so the
-characters show as boxes unless you supply a character ROM (see
+**Early development.** Characters are drawn from the Pet Me fonts (see
 [Character sets](#character-sets)).
 
 ## Features
@@ -60,6 +59,11 @@ characters show as boxes unless you supply a character ROM (see
   programs typed into VICE.
 - **Disk images**: open and save files on D64, D71 and D81 images, in
   1581 partitions too, with their file types; make new images.
+- **Hex view** (View > Hex View, F8): the bytes the file would be saved as,
+  8 to a row (4 on the VIC-20), with addresses for programs and offsets
+  for text. The character column shows each byte as a screen code, as if
+  written to the screen; Shift+C= switches character set. Print to PDF
+  prints the whole dump, and Copy takes it as text.
 - 40 columns (22 on the VIC-20, 80 on the PET 8032 and C128 80), or
   wrapping at the window width (F4).
 - Line numbers beside the screen (View > Line Numbers), a line-length
@@ -235,7 +239,7 @@ choose a file" in the Run and Debug view.
 | `crates/cbm` | Commodore specifics: PETSCII, the models, keyboards, BASIC dialects |
 | `apps/edit-cbm` | The program, and its disk images (through the cbm-disk library) |
 | `tools/fontgen` | Makes the icons (and converts pixel fonts to character sets) |
-| `assets/` | The interface font and program icons |
+| `assets/` | The interface font, the Pet Me fonts and program icons |
 | `packaging/` | Release extras: Linux menu entry and installer, macOS app details |
 | `samples/` | Sample files |
 

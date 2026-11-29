@@ -10,7 +10,7 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 Steve has given).
 
 ## Status (2026-11-29)
-All on `main`, 29 commits, everything committed; nothing
+All on `main`, 35 commits, everything committed; nothing
 pushed from here (Steve pushes, and will push a tag for the Mac build).
 - **Systems:** C64, VIC-20, PET / PET 8032 and C128 (40 and 80 columns),
   each window one system and switchable (System menu, settings kept per
@@ -60,6 +60,10 @@ pushed from here (Steve pushes, and will push a tag for the Mac build).
   `VIC-20` stay uncommitted (the repo is public); they're git-ignored.
   Our own samples go directly in `samples/`. Steve's test PDFs there
   (`samples/*Colors*.PDF`) are untracked.
+- **Tested by Steve (2026-11-29):** Windows and Mac Intel builds (fonts,
+  Shift+C= incl. Mac Right Option, Windows language-switch popup
+  suppressed, Mac font 2 pt smaller). **No Apple silicon machine to test
+  on**; it shares the code.
 - **Open items (2026-11-29):** the Mac build is from a tag Steve pushes
   (the workflow builds on `v*` tags; `Cargo.lock` pins cbm-disk at
   11bfb5f, its `main`; pin to a tag at release). Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
