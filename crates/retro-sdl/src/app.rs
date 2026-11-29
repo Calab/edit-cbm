@@ -1160,6 +1160,51 @@ impl App {
     /// only after asking (the OS dialog has asked about other files).
     fn save_as_target(&mut self, target: Source, then: Option<After>) {
         let text = self.sys.machine.text_format();
+        // A name without an extension gets the format's own (the
+        // document's format, or text if that can't be saved).
+        if let Source::File(path) = &target
+            && path.extension().is_none()
+            && !path.as_os_str().is_empty()
+        {
+            let format = if self.format.can_encode() {
+                self.format
+            } else {
+                text
+            };
+            let lower = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.chars().any(|c| c.is_ascii_lowercase()));
+            let ext = if lower {
+                format.extension().to_ascii_lowercase()
+            } else {
+                format.extension().to_ascii_uppercase()
+            };
+            let mut name = path.clone().into_os_string();
+            name.push(".");
+            name.push(ext);
+            let named = PathBuf::from(name);
+            if named.exists() {
+                // The OS dialog asked about the name as typed, not this.
+                let folder = named
+                    .parent()
+                    .and_then(|p| p.file_name())
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                let file = Source::File(named);
+                self.dialog = Some(Dialog::replace_in_image(&file.name(), &folder));
+                self.pending_save = Some(PendingSave {
+                    target: file,
+                    replace: true,
+                    format,
+                    then,
+                    confirmed: false,
+                    overwrite: false,
+                    too_big_ok: false,
+                });
+                return;
+            }
+            return self.save_as_target(Source::File(named), then);
+        }
         let ext = target.extension().unwrap_or_default().to_ascii_uppercase();
         let replace = matches!(target, Source::File(_));
         let uses = |f: &&'static dyn FileFormat| {
@@ -1233,7 +1278,40 @@ impl App {
             return;
         }
         let encoded = match save.format.encode(&self.editor.doc) {
-            Ok(e) => e,
+            Ok(mut e) => {
+                // A program's lines longer than the machine lets you type
+                // (the line warning's column; as typed, abbreviations and
+                // all): its listing can't be typed back in.
+                if !format::same(save.format, self.sys.machine.text_format())
+                    && let Some(limit) = self.config.warning_column()
+                {
+                    let long: Vec<usize> = self
+                        .editor
+                        .doc
+                        .lines()
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, l)| l.len() > limit && l.iter().any(|&b| b != b' '))
+                        .map(|(i, _)| i + 1)
+                        .collect();
+                    if !long.is_empty() {
+                        let shown: Vec<String> =
+                            long.iter().take(8).map(|n| n.to_string()).collect();
+                        let more = if long.len() > 8 { ", ..." } else { "" };
+                        let item = format!(
+                            "- Lines longer than {limit} characters on lines {}{more} \
+                             (the machine can't type them in; abbreviating keywords, \
+                             such as ? for PRINT, shortens them)",
+                            shown.join(", ")
+                        );
+                        e.warning = Some(match e.warning.take() {
+                            Some(w) => format!("{w}\n{item}"),
+                            None => format!("This file contains:\n{item}"),
+                        });
+                    }
+                }
+                e
+            }
             Err(e) => {
                 // The format can't hold the program as it is: say why, in
                 // a dialog rather than the easily missed status bar.

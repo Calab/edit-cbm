@@ -19,8 +19,7 @@ use retro_sdl::{
 /// The Open and Save dialogs' file types, one per language.
 const OPEN_FILTERS: &[(&str, &[&str])] = &[
     ("BASIC programs", &["PRG"]),
-    ("PETSCII text", &["SEQ"]),
-    ("Text", &["TXT"]),
+    ("PETSCII text", &["SEQ", "TXT"]),
 ];
 
 /// Help > File Types: the extensions for each language.

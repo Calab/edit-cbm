@@ -1052,52 +1052,52 @@ pub fn encode(d: &Dialect, lines: &[Vec<u8>], meta: &FileMeta, load: u16) -> Enc
     let len = out.len() - 2;
     out.extend_from_slice(&meta.trailer);
 
-    let mut warnings = Vec::new();
+    // "This file contains:" and a bullet for each kind of problem, with
+    // the editor lines it's on (the first few, then "...").
+    let mut items = Vec::new();
     let list_lines = |v: &[usize]| {
         let shown: Vec<String> = v.iter().take(8).map(|n| n.to_string()).collect();
         let more = if v.len() > 8 { ", ..." } else { "" };
         format!("{}{more}", shown.join(", "))
     };
     if !no_number.is_empty() {
-        warnings.push(format!(
-            "Editor lines {} have no line number, so BASIC can't store them; \
-             they're left out.",
+        items.push(format!(
+            "Missing line numbers on lines {} (BASIC can't store them: left out)",
             list_lines(&no_number)
         ));
     }
     if !too_big.is_empty() {
-        warnings.push(format!(
-            "Editor lines {} have line numbers over {MAX_LINE}; they're left out.",
+        items.push(format!(
+            "Line numbers over {MAX_LINE} on lines {} (left out)",
             list_lines(&too_big)
         ));
     }
     if !dropped.is_empty() {
-        let which: Vec<String> = dropped
-            .iter()
-            .take(8)
-            .map(|(n, i, k)| format!("line {n} (editor line {i}): {k}"))
-            .collect();
-        warnings.push(format!(
-            "Some characters outside quotes are ones BASIC drops when a line is \
-             typed in (shifted letters and graphics); they're left out, as \
-             typing them would:\n    {}",
-            which.join("\n    ")
+        let lines: Vec<usize> = dropped.iter().map(|&(_, i, _)| i).collect();
+        items.push(format!(
+            "Characters BASIC drops when a line is typed in (shifted letters and \
+             graphics outside quotes) on lines {} (left out)",
+            list_lines(&lines)
         ));
     }
     if !meta.trailer.is_empty() && meta.program_len != 0 && len != meta.program_len {
         let by = len as i64 - meta.program_len as i64;
-        warnings.push(format!(
-            "The {} bytes after the program (machine code?) move {} by {} bytes, \
-             since the program is a different length now. A SYS to them may \
-             need changing.",
+        items.push(format!(
+            "{} bytes after the program (machine code?) that move {} by {} bytes, \
+             since the program is a different length now (a SYS to them may need \
+             changing)",
             meta.trailer.len(),
             if by > 0 { "up" } else { "down" },
             by.abs()
         ));
     }
+    let warning = (!items.is_empty()).then(|| {
+        let bullets: Vec<String> = items.iter().map(|i| format!("- {i}")).collect();
+        format!("This file contains:\n{}", bullets.join("\n"))
+    });
     Encoded {
         bytes: out,
-        warning: (!warnings.is_empty()).then(|| warnings.join("\n\n")),
+        warning,
     }
 }
 
@@ -1347,9 +1347,12 @@ mod tests {
         let lines = vec![b"PRINT".to_vec(), b"10 A\xc1".to_vec(), b"70000 X".to_vec()];
         let e = encode(&BASIC_2, &lines, &FileMeta::default(), 0x0801);
         let w = e.warning.unwrap();
-        assert!(w.contains("Editor lines 1 have no line number"), "{w}");
-        assert!(w.contains("over 63999"), "{w}");
-        assert!(w.contains("line 10 (editor line 2): 1"), "{w}");
+        assert!(
+            w.starts_with("This file contains:\n- Missing line numbers on lines 1 "),
+            "{w}"
+        );
+        assert!(w.contains("over 63999 on lines 3"), "{w}");
+        assert!(w.contains("outside quotes) on lines 2"), "{w}");
     }
 
     #[test]
