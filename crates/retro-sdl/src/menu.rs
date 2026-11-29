@@ -53,6 +53,7 @@ pub enum Command {
     Preferences,
     ToggleCharset,
     KeyHelp,
+    Introduction,
     FileTypes,
     Licensing,
     About,
@@ -199,6 +200,7 @@ pub fn menus(
             title: "&Help",
             items: vec![
                 item("&Keyboard Help", "F1", KeyHelp),
+                item("&Introduction", "", Introduction),
                 item("&File Types", "", FileTypes),
                 SEP,
                 item("&Licensing", "", Licensing),

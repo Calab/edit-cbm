@@ -29,6 +29,13 @@ release packages.
 - **Menus:** File, Edit (with Preferences), View (zoom, columns, line
   numbers, Show/Highlight/Act on Codes, Fonts, second charset, Hex View
   F8), System, Help. No Options menu.
+- **Introductions:** `samples/Introduction-{C64,VIC20,PET-40,PET-80,
+  C128-40,C128-80}.SEQ` (ours, tracked) are embedded in the program
+  (`INTROS` in `apps/edit-cbm/src/main.rs`). Help > Introduction opens the
+  current system's as an untitled document named INTRODUCTION; the first
+  run (no `settings.txt`, no file named) opens it on the C64.
+  `tmp/make_intro.py` generates them (the C64 one only if missing; it is
+  hand-tweaked). Plan: `tmp/INTRO.md`.
 - **Image Manager** over cbm-disk (D64/D71/D81), LOAD"$" listing view;
   dropping a disk image opens it.
 - **Hex view** (View > Hex View, F8): the buffer as Save would write it,
@@ -55,8 +62,10 @@ release packages.
   TTF/OTF. Packages ship the fonts and `FreeLicense.txt` (not GPL; they
   may not be modified). `fonts-dev` is no longer read (still git-ignored).
   Icons are in `assets/icons` (regenerating from Pet Me 64 gives identical
-  files; README says how). Ignore `private/` (git-ignored; never commit or
-  read it). Plan: `tmp/FONTS.md`.
+  files; README says how). `private/` (git-ignored; never commit or read
+  what is in it) is where files not to be shared go; write them there
+  when Steve says so or they shouldn't be shared. `tmp/` is for working
+  files and screenshots. Plan: `tmp/FONTS.md`.
 - Third-party sample disks and programs in `samples/C64`, `C128`, `PET`,
   `VIC-20` stay uncommitted (the repo is public); they're git-ignored.
   Our own samples go directly in `samples/`. Steve's test PDFs there

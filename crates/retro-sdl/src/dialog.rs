@@ -22,6 +22,8 @@ pub enum After {
     Import,
     /// Open the file that was dropped on the window (`App::dropped`).
     OpenDropped,
+    /// Help > Introduction: open the system's introduction.
+    Introduction,
     Quit,
 }
 

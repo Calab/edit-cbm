@@ -52,6 +52,8 @@ Characters are drawn from the Pet Me fonts (see
   - PET: the graphics keyboard; right Alt types the graphic on each key,
     Tab is RVS. C128: Esc is ESC, F12 HELP.
   - Help > Keyboard Help (F1) lists each system's keys.
+  - Help > Introduction opens a short introduction written for the system you
+    are in (the first time the program runs, the C64's opens by itself).
 - **Tokenized BASIC**, stored exactly as typing the lines in on the machine
   would: BASIC 2.0 (C64, VIC-20, PET), BASIC 4.0 and 1.0 (PET), BASIC 7.0
   (C128) and Simons' BASIC (C64). Each tokenizer is ported from the

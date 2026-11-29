@@ -102,6 +102,11 @@ pub struct AppSpec {
     /// dots, in upper case). The dialogs also offer all of them together,
     /// and "All files".
     pub file_types: &'static [(&'static str, &'static [&'static str])],
+    /// An introduction for each system, as (system id, file bytes in that
+    /// system's text format). Help > Introduction opens the current
+    /// system's, and so does the first run (no settings file yet) when no
+    /// file is named. Empty: no introduction.
+    pub intros: &'static [(&'static str, &'static [u8])],
     /// The file types the editor reads and writes, for Help > File Types.
     /// Laid out like `System::help`: two or more spaces separate the
     /// extension from its description.
@@ -120,6 +125,8 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     sdl2::hint::set("SDL_APP_NAME", spec.title);
     sdl2::hint::set("SDL_VIDEO_X11_WMCLASS", spec.app_id);
     sdl2::hint::set("SDL_VIDEO_WAYLAND_WMCLASS", spec.app_id);
+    // The first run: no settings have been saved yet.
+    let first_run = config::Config::path(spec.app_id).is_some_and(|p| !p.exists());
     let sdl = sdl2::init()?;
     let video = sdl.video()?;
     let mut app = app::App::new(spec);
@@ -249,6 +256,8 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
 
     if let Some(p) = file {
         app.open_path(&p);
+    } else if first_run {
+        app.open_intro();
     }
 
     let keyboard_util = sdl.keyboard();

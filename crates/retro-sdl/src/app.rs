@@ -578,6 +578,31 @@ impl App {
 
     // ----- files -------------------------------------------------------------
 
+    /// Open the introduction written for the current system, as an
+    /// untitled document called INTRODUCTION: Save asks for a name, so the
+    /// embedded text can't be overwritten.
+    pub fn open_intro(&mut self) {
+        let id = self.sys.id;
+        let Some(&(_, bytes)) = self.spec.intros.iter().find(|&&(s, _)| s == id) else {
+            return;
+        };
+        let text = self.sys.machine.text_format();
+        let d = match text.decode(bytes) {
+            Ok(d) => d,
+            Err(e) => {
+                self.message = Some(format!("Can't read the introduction: {e}"));
+                return;
+            }
+        };
+        let mut doc = Document::from_lines(d.lines, d.final_eol);
+        doc.meta = d.meta;
+        self.format = text;
+        self.new_editor(doc);
+        self.source = None;
+        self.message = None;
+        self.import_name = Some(with_extension_like("INTRODUCTION", text.extension()));
+    }
+
     pub fn open_path(&mut self, path: &Path) {
         // From the command line: no one to ask, so just switch.
         self.open_source_checked(Source::File(path.to_path_buf()), None, true);
@@ -1481,6 +1506,7 @@ impl App {
                     self.open_source(source);
                 }
             }
+            After::Introduction => self.open_intro(),
             After::Quit => self.running = false,
         }
     }
@@ -3521,6 +3547,7 @@ impl App {
                 };
             }
             New => self.guard(After::New),
+            Introduction => self.guard(After::Introduction),
             Open => self.guard(After::Open),
             OpenFromImage => self.guard(After::OpenFromImage),
             SaveToImage => self.open_image_page(image_page::Mode::Save),

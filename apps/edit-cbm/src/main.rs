@@ -527,6 +527,35 @@ fn system(model: &'static Model, help: &'static [&'static str]) -> System {
     }
 }
 
+/// Each system's introduction (the files in `samples/`), embedded so every
+/// package has them: Help > Introduction, and the first run's.
+const INTROS: &[(&str, &[u8])] = &[
+    (
+        "c64",
+        include_bytes!("../../../samples/Introduction-C64.SEQ"),
+    ),
+    (
+        "vic20",
+        include_bytes!("../../../samples/Introduction-VIC20.SEQ"),
+    ),
+    (
+        "pet",
+        include_bytes!("../../../samples/Introduction-PET-40.SEQ"),
+    ),
+    (
+        "pet8032",
+        include_bytes!("../../../samples/Introduction-PET-80.SEQ"),
+    ),
+    (
+        "c128",
+        include_bytes!("../../../samples/Introduction-C128-40.SEQ"),
+    ),
+    (
+        "c128_80",
+        include_bytes!("../../../samples/Introduction-C128-80.SEQ"),
+    ),
+];
+
 fn main() -> ExitCode {
     let file = std::env::args_os().nth(1).map(PathBuf::from);
     let spec = AppSpec {
@@ -542,6 +571,7 @@ fn main() -> ExitCode {
         ],
         disks: Some(Box::new(disk::CbmDisks)),
         icon: b'A',
+        intros: INTROS,
         file_types: OPEN_FILTERS,
         file_types_help: FILE_TYPES,
         about: about(),
