@@ -8,6 +8,7 @@ pub mod config;
 mod dialog;
 mod find_page;
 mod fonts_page;
+mod hexview;
 mod image_page;
 mod local_time;
 pub mod menu;
@@ -381,6 +382,10 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     if let Ok(text) = std::env::var("RETRO_EDITOR_FIND") {
         let frame = app.frame(canvas.output_size()?);
         app.test_open_find(&text, &frame.layout);
+    }
+    // Test hook: show the hex view.
+    if std::env::var_os("RETRO_EDITOR_HEX").is_some() {
+        app.hex = Some(0);
     }
     // Files to drop, separated as in PATH (':' or ';').
     if let Some(paths) = std::env::var_os("RETRO_EDITOR_DROP") {

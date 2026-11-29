@@ -41,6 +41,8 @@ pub enum Command {
     Replace,
     GoToLine,
     ToggleWrap,
+    /// View > Hex View: the bytes as they would be saved.
+    ToggleHex,
     ToggleLineNumbers,
     ToggleShowCodes,
     ToggleActOnCodes,
@@ -158,6 +160,10 @@ pub fn menus(
             items: edit_items(),
         },
         Menu {
+            title: "&View",
+            items: vec![item("&Hex View", "F8", ToggleHex)],
+        },
+        Menu {
             title: "&Options",
             items: vec![
                 Item {
@@ -211,7 +217,7 @@ pub fn menus(
         },
     ];
     if let Some(label) = alt_charset {
-        m[2].items.insert(5, item(label, "F7", ToggleCharset));
+        m[3].items.insert(5, item(label, "F7", ToggleCharset));
     }
     // Find and Go to Line, in the Edit menu only (not the right-click one).
     m[1].items.extend([

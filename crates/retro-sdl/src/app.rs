@@ -210,6 +210,8 @@ pub struct App {
     pending_save: Option<PendingSave>,
     /// A file waiting for the answer to "Switch system?".
     pending_open: Option<Source>,
+    /// The hex view, when shown: the row at its top.
+    pub hex: Option<usize>,
     pub message: Option<String>,
     pub running: bool,
     pub overlay: Overlay,
@@ -329,6 +331,7 @@ impl App {
             format,
             pending_save: None,
             pending_open: None,
+            hex: None,
             message: None,
             running: true,
             overlay: Overlay::None,
@@ -3289,7 +3292,34 @@ impl App {
         {
             return;
         }
+        // Commands other than a few about the screen close the hex view.
+        if self.hex.is_some()
+            && !matches!(
+                c,
+                ToggleHex
+                    | ZoomIn
+                    | ZoomOut
+                    | ToggleCharset
+                    | ToggleWrap
+                    | SelectSystem(_)
+                    | Quit
+                    | KeyHelp
+                    | FileTypes
+                    | Licensing
+                    | About
+                    | Preferences
+                    | Fonts
+            )
+        {
+            self.hex = None;
+        }
         match c {
+            ToggleHex => {
+                self.hex = match self.hex {
+                    Some(_) => None,
+                    None => Some(0),
+                };
+            }
             New => self.guard(After::New),
             Open => self.guard(After::Open),
             OpenFromImage => self.guard(After::OpenFromImage),
@@ -3759,6 +3789,10 @@ impl App {
             self.image_action(action);
             return false;
         }
+        if self.hex.is_some() && self.hex_key(k, editor_ctrl, ctx.frame) {
+            self.swallow_text = true;
+            return false;
+        }
         // The Find panel takes its own keys; the rest go to its Atari
         // field (if one has the focus) as if typed in the text. The
         // editor's shortcuts still work, Ctrl+A/C/X/V acting on the field.
@@ -3921,6 +3955,7 @@ impl App {
             Keycode::F1 => Some(Command::KeyHelp),
             Keycode::F2 => Some(Command::Save),
             Keycode::F4 => Some(Command::ToggleWrap),
+            Keycode::F8 => Some(Command::ToggleHex),
             Keycode::F7 => Some(Command::ToggleCharset),
             Keycode::F5 => Some(Command::ToggleShowCodes),
             Keycode::F6 => Some(Command::ToggleActOnCodes),
@@ -4155,6 +4190,8 @@ impl App {
     pub fn wheel(&mut self, dy: i32, (x, y): (i32, i32), f: &Frame) {
         if let Some(p) = &mut self.image_page {
             p.wheel(x, y, dy);
+        } else if self.hex.is_some() && self.overlay == Overlay::None {
+            self.hex_scroll(-dy as isize * 3, f);
         } else if self.overlay == Overlay::None {
             self.editor.scroll_by(-dy as isize * 3, &f.layout);
         } else {

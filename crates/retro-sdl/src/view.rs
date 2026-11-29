@@ -49,9 +49,21 @@ impl App {
                 origin_x: f.origin_x,
                 origin_y: f.text_top,
             };
-            self.draw_text(&mut grid, f);
-            if f.gutter_w > 0 {
-                self.draw_line_numbers(canvas, gutter, f);
+            if let Some(top) = self.hex {
+                let rows = self.hex_rows(f.layout.text_cols);
+                let (text, address) = (colors.text, colors.codes);
+                for (r, row) in rows.iter().skip(top).take(f.layout.rows).enumerate() {
+                    let col = f.layout.left_margin;
+                    grid.codes(col, r, &row.codes, text);
+                    if row.address > 0 {
+                        grid.codes(col, r, &row.codes[..row.address], address);
+                    }
+                }
+            } else {
+                self.draw_text(&mut grid, f);
+                if f.gutter_w > 0 {
+                    self.draw_line_numbers(canvas, gutter, f);
+                }
             }
         } else {
             // Pages of plain text (licences) read best in a monospace font.
@@ -462,7 +474,11 @@ impl App {
             let n: usize = text.iter().map(|l| l.len() + 1).sum::<usize>() - 1;
             parts.push((format!("{n} selected"), t.text));
         }
-        parts.push((format!("Ln {}, Col {}", cur.line + 1, cur.col + 1), t.text));
+        if self.hex.is_some() {
+            parts.push((format!("Hex view: {} bytes", self.hex_len()), t.highlight));
+        } else {
+            parts.push((format!("Ln {}, Col {}", cur.line + 1, cur.col + 1), t.text));
+        }
         for ind in self.sys.keyboard.indicators() {
             let label = match ind {
                 "INV" => "Inverse",
