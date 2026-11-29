@@ -108,7 +108,7 @@ impl ExportKind {
         }
     }
 }
-use crate::config::{self, Config, ControlKey, DirMode};
+use crate::config::{self, Config, DirMode};
 use crate::find_page::{self, FindPage};
 use crate::fonts_page::{self, FontsPage};
 use crate::image_page::{self, ImagePage};
@@ -1896,16 +1896,11 @@ impl App {
     /// Whether key `k` with modifiers `m` is Shift+C=, pressed in either
     /// order: Shift with C= held, or C= with Shift held.
     fn is_shift_commodore(&self, k: Keycode, m: Mod) -> bool {
-        let c = self.config.commodore_key;
-        let cbm_key = match (c.alt, c.right) {
-            (false, false) => Keycode::LCTRL,
-            (false, true) => Keycode::RCTRL,
-            (true, false) => Keycode::LALT,
-            (true, true) => Keycode::RALT,
-        };
         let shift = Mod::LSHIFTMOD | Mod::RSHIFTMOD;
-        (matches!(k, Keycode::LSHIFT | Keycode::RSHIFT) && m.intersects(self.commodore_mod()))
-            || (k == cbm_key && m.intersects(shift))
+        self.config.right_alt_cbm
+            && ((matches!(k, Keycode::LSHIFT | Keycode::RSHIFT)
+                && m.intersects(self.commodore_mod()))
+                || (k == Keycode::RALT && m.intersects(shift)))
     }
 
     /// Shift+C=: switch character set. Inside quotes, or with CTRL held,
@@ -3142,10 +3137,7 @@ impl App {
             scale: self.config.scale,
             charsets: self.sys.machine.charsets(),
             charset: self.sys.machine.charset(),
-            control_alt: self.config.control_key.alt,
-            control_right: self.config.control_key.right,
-            commodore_alt: self.config.commodore_key.alt,
-            commodore_right: self.config.commodore_key.right,
+            right_alt_cbm: self.config.right_alt_cbm,
             warn_on: self.config.line_warning_on,
             warn_col: self.config.line_warning,
             dir_fixed: self.config.dir_mode == DirMode::Fixed,
@@ -3176,8 +3168,7 @@ impl App {
                 self.sys.machine.charset(),
                 self.sys.machine.charsets().len(),
             ),
-            Field::ControlAlt => (usize::from(self.config.control_key.alt), 2),
-            Field::ControlSide => (usize::from(self.config.control_key.right), 2),
+            Field::RightAlt => (usize::from(!self.config.right_alt_cbm), 2),
             Field::DirMode => (usize::from(self.config.dir_mode == DirMode::Fixed), 2),
             _ => return None,
         })
@@ -3190,10 +3181,7 @@ impl App {
             (Field::Zoom, Op::Dec) => self.set_scale(self.config.scale as i32 - 1),
             (Field::Zoom, Op::Inc) => self.set_scale(self.config.scale as i32 + 1),
             (Field::Charset, Op::Choose(i)) => self.set_charset(i),
-            (Field::ControlAlt, Op::Choose(i)) => self.config.control_key.alt = i == 1,
-            (Field::ControlSide, Op::Choose(i)) => self.config.control_key.right = i == 1,
-            (Field::CommodoreAlt, Op::Choose(i)) => self.config.commodore_key.alt = i == 1,
-            (Field::CommodoreSide, Op::Choose(i)) => self.config.commodore_key.right = i == 1,
+            (Field::RightAlt, Op::Choose(i)) => self.config.right_alt_cbm = i == 0,
             (Field::LineNumbers, Op::Toggle) => {
                 self.config.line_numbers = !self.config.line_numbers
             }
@@ -3402,8 +3390,7 @@ impl App {
             ToggleShowCodes => Some(self.config.show_codes),
             ToggleActOnCodes => Some(self.config.act_on_codes),
             ToggleHighlightCodes => Some(self.config.highlight_codes),
-            ToggleControlAlt => Some(self.config.control_key.alt),
-            ToggleControlSide => Some(self.config.control_key.right),
+            ToggleRightAlt => Some(self.config.right_alt_cbm),
             ToggleCharset => Some(self.sys.machine.charset() != 0),
             _ => None,
         };
@@ -3554,14 +3541,16 @@ impl App {
             }
             ZoomIn => self.set_scale(self.config.scale as i32 + 1),
             ZoomOut => self.set_scale(self.config.scale as i32 - 1),
-            ToggleControlAlt | ToggleControlSide => {
-                let k = &mut self.config.control_key;
-                if c == ToggleControlAlt {
-                    k.alt = !k.alt;
-                } else {
-                    k.right = !k.right;
-                }
-                self.message = Some(format!("CTRL key: {}", self.config.control_key.label()));
+            ToggleRightAlt => {
+                self.config.right_alt_cbm = !self.config.right_alt_cbm;
+                self.message = Some(
+                    if self.config.right_alt_cbm {
+                        "Right Alt is the C= key"
+                    } else {
+                        "Right Alt types characters (AltGr)"
+                    }
+                    .into(),
+                );
             }
             ToggleCharset => {
                 self.set_charset(self.sys.machine.charset() + 1);
@@ -3722,27 +3711,31 @@ impl App {
 
     // ----- keyboard ------------------------------------------------------------
 
+    /// The CTRL key: the right Ctrl (on a Mac, either Control key: laptops
+    /// have no right one).
     fn machine_ctrl_mod(&self) -> Mod {
-        modifier(self.config.control_key)
+        if cfg!(target_os = "macos") {
+            Mod::LCTRLMOD | Mod::RCTRLMOD
+        } else {
+            Mod::RCTRLMOD
+        }
     }
 
-    /// The PC modifier used as the Commodore (C=) key.
+    /// The Commodore (C=) key: the right Alt (Option), unless it's set to
+    /// type characters (AltGr). The left Alt is always the system's.
     fn commodore_mod(&self) -> Mod {
-        modifier(self.config.commodore_key)
+        if self.config.right_alt_cbm {
+            Mod::RALTMOD
+        } else {
+            Mod::empty()
+        }
     }
 
     /// The modifier for the editor's shortcuts: Command on macOS; elsewhere
-    /// Ctrl, the left one unless that's the CTRL key.
+    /// the left Ctrl.
     fn shortcut_mod(&self) -> Mod {
         if cfg!(target_os = "macos") {
             Mod::LGUIMOD | Mod::RGUIMOD
-        } else if self.config.control_key
-            == (ControlKey {
-                alt: false,
-                right: false,
-            })
-        {
-            Mod::RCTRLMOD
         } else {
             Mod::LCTRLMOD
         }
@@ -3865,11 +3858,11 @@ impl App {
             _ => (k, m),
         };
         let machine_ctrl = m.intersects(self.machine_ctrl_mod());
-        // The CTRL key wins if both are set to the same PC key.
         let commodore = m.intersects(self.commodore_mod()) && !machine_ctrl;
         let editor_ctrl = m.intersects(self.shortcut_mod()) && !machine_ctrl && !commodore;
         let shift = m.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD);
-        let alt = m.intersects(Mod::LALTMOD | Mod::RALTMOD) && !machine_ctrl && !commodore;
+        // The left Alt is the system's (menus); the right one is C= or AltGr.
+        let alt = m.intersects(Mod::LALTMOD) && !machine_ctrl && !commodore;
         let layout = &ctx.frame.layout;
 
         if self.file_job.is_some() {
@@ -3979,7 +3972,7 @@ impl App {
             return false;
         }
 
-        // Alt+letter opens a menu (unless Alt is the CTRL or C= key).
+        // Alt+letter (the left Alt) opens a menu.
         if alt {
             let c = char::from_u32(k.into_i32() as u32).unwrap_or('\0');
             if let Some(i) = self
@@ -4547,14 +4540,4 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&tmp, path).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
     })
-}
-
-/// The SDL modifier for a PC key chosen as one of the machine's keys.
-fn modifier(key: ControlKey) -> Mod {
-    match (key.alt, key.right) {
-        (false, false) => Mod::LCTRLMOD,
-        (false, true) => Mod::RCTRLMOD,
-        (true, false) => Mod::LALTMOD,
-        (true, true) => Mod::RALTMOD,
-    }
 }

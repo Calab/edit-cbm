@@ -9,7 +9,7 @@
 //!
 //! The PET's graphics keyboard (from the 4.0 editor ROM's key table) has
 //! no CTRL or C= key: Shift with any key types a graphic (its code +
-//! $80). Typing follows the PC layout; the C= key (left Alt) plus a key
+//! $80). Typing follows the PC layout; the C= key (right Alt) plus a key
 //! types the graphic on the PET key showing that character (Alt+1 the
 //! one on `1`, Alt+Shift+1 the one on `!`). Tab is the RVS key (RVS ON;
 //! with Shift, RVS OFF), and CTRL+Tab the next tab stop.
@@ -20,12 +20,14 @@
 //! * Keys the C64 has but a PC lacks: `` ` `` is ←, `^` is ↑, `\` is £,
 //!   `~` is π (Shift+↑). `|` is Shift+£ and `_` is Shift+-, the graphics
 //!   on those C64 keys.
-//! * The CTRL key (right Ctrl by default) types control codes:
+//! * The CTRL key (right Ctrl) types control codes:
 //!   CTRL+1-8 the colours, CTRL+9/0 RVS ON/OFF, CTRL+letter $01-$1A
 //!   (CTRL+M is RETURN, as on the C64). With the cursor keys, Home,
 //!   Insert, Delete, Enter, Esc and F1-F8 it inserts their codes instead
 //!   of acting: CTRL+Down is {DOWN}, CTRL+Shift+Home {CLR}, CTRL+F1 {F1}.
-//! * The C= key (left Alt by default) types the graphics on the left of
+//! * CTRL+Space types Shift+Space ($A0), and on the PET CTRL+Backspace its
+//!   shifted ← ($DF), for desktops that take Alt+Space and Alt+`.
+//! * The C= key (right Alt) types the graphics on the left of
 //!   the C64's keys, and C=+1-8 the other eight colours.
 
 use retro_core::{EditAction, Key, KeyInput, KeyboardRules};
@@ -82,7 +84,7 @@ pub fn pet_printable(c: char) -> Option<u8> {
     })
 }
 
-/// The C= key (left Alt) plus a PC key on the PET: what Shift does on the
+/// The C= key (right Alt) plus a PC key on the PET: what Shift does on the
 /// PET key showing the same character (that key's code + $80), so Alt is
 /// the PET's Shift for every key. With Shift too, the character the PC
 /// key shows shifted (US layout); letters are the same either way.
@@ -124,6 +126,11 @@ pub fn pet_graphic(c: char, shift: bool) -> Option<u8> {
 
 /// CTRL plus a key (its unshifted character) on `model`.
 pub fn control_code(model: &Model, c: char) -> Option<u8> {
+    // CTRL+Space is Shift+Space ($A0): C=+Space is often taken by the
+    // desktop (Alt+Space).
+    if c == ' ' {
+        return Some(0xA0);
+    }
     if model.keys != Keys::C64 && !matches!(c, '0'..='9' | '`') {
         return None;
     }
@@ -162,6 +169,7 @@ pub fn commodore_code(model: &Model, c: char, shift: bool) -> Option<u8> {
         '@' => 0xA4,
         '*' => 0xDF,
         '\\' => 0xA8, // C=+£
+        ' ' => 0xA0,
         _ => return None,
     })
 }
@@ -211,6 +219,11 @@ impl CbmKeyboard {
                 Key::Tab => return insert(Some(crate::petscii::RVS_ON)),
                 Key::Char(c) => return insert(pet_printable(c)),
                 Key::Commodore(c) => return insert(pet_graphic(c, mods.shift)),
+                // The desktop often takes Alt+` and Alt+Space, so the PET's
+                // shifted ← and shifted space also come from CTRL+Backspace
+                // and CTRL+Space.
+                Key::Backspace if mods.control => return insert(Some(0xDF)),
+                Key::Control(' ') => return insert(Some(0xA0)),
                 // No CTRL key, no colours, no function keys.
                 Key::Control(_) | Key::Function(_) => return EditAction::None,
                 _ => {}
@@ -306,6 +319,32 @@ mod tests {
         assert_eq!(press(Char('[')), EditAction::Insert(b'['));
         assert_eq!(press(Char('{')), EditAction::None);
         assert_eq!(press(Char('é')), EditAction::None);
+    }
+
+    #[test]
+    fn shifted_arrow_and_space_without_alt() {
+        let pet = |k: Key, control: bool| {
+            CbmKeyboard::new(&crate::model::PET).handle(KeyInput {
+                key: k,
+                mods: Mods {
+                    shift: false,
+                    control,
+                    commodore: false,
+                },
+            })
+        };
+        assert_eq!(pet(Backspace, true), EditAction::Insert(0xDF));
+        assert_eq!(pet(Backspace, false), EditAction::Backspace);
+        assert_eq!(pet(Control(' '), true), EditAction::Insert(0xA0));
+        // The C64: CTRL+Space and C=+Space are Shift+Space.
+        assert_eq!(
+            with(Control(' '), true, false, false),
+            EditAction::Insert(0xA0)
+        );
+        assert_eq!(
+            with(Commodore(' '), false, true, false),
+            EditAction::Insert(0xA0)
+        );
     }
 
     #[test]

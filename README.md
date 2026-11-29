@@ -39,13 +39,18 @@ characters show as boxes unless you supply a character ROM (see
   - **F6** shows the text in the screen's colours, codes only.
 - **The machine's keyboard on a PC keyboard**, taken from each machine's
   own ROM tables:
-  - **Right Ctrl** is the CTRL key and **left Alt** the C= key (either can
-    be changed in Preferences). CTRL+1-8 and C=+1-8 type the colours,
-    CTRL+9 and 0 RVS ON and OFF, C=+letter the graphics.
+  - **Right Ctrl** is the CTRL key and **right Alt** the C= key.
+    CTRL+1-8 and C=+1-8 type the colours, CTRL+9 and 0 RVS ON and OFF,
+    C=+letter the graphics. **Left Alt** is always left to the system
+    (Alt+letter opens the menus). Keyboards where right Alt is AltGr, and
+    types characters, can turn the C= key off: Options > Right Alt is C=
+    Key (or Preferences). On a Mac, CTRL is either Control key (laptops
+    have no right one) and C= is the right Option key. A PC laptop with
+    no right Ctrl can't type CTRL codes from its own keyboard.
   - The cursor keys, Home, Insert and Delete edit; with CTRL held they type
     their codes instead ({DOWN}, {CLR}, {INST}...), as do CTRL+F1 to F8.
   - Keys the PC lacks: `` ` `` is ←, `^` is ↑, `\` is £, `~` is π.
-  - PET: the graphics keyboard; left Alt types the graphic on each key,
+  - PET: the graphics keyboard; right Alt types the graphic on each key,
     Tab is RVS. C128: Esc is ESC, F12 HELP.
   - Help > Keyboard Help (F1) lists each system's keys.
 - **Tokenized BASIC**, stored exactly as typing the lines in on the machine

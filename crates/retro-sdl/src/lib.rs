@@ -28,7 +28,7 @@ use retro_core::Machine;
 use sdl2::event::{Event, WindowEvent};
 use sdl2::mouse::MouseButton;
 
-pub use config::{Config, ControlKey};
+pub use config::Config;
 use render::{ColorModel, Palette};
 
 /// The narrowest window: a 40-column screen and its border, in 8-pixel
@@ -301,8 +301,8 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
         app.menu.context = Some((x, y));
     }
     // Keys, as if typed: ^X is Ctrl+X, \n is Enter, { } Ctrl+Left/Right,
-    // [ ] Ctrl+Shift+Left/Right, |x right Ctrl+x, ¬x left Alt+x, § Shift+
-    // left Alt (¶ with right Ctrl too), anything else is typed (key down,
+    // [ ] Ctrl+Shift+Left/Right, |x right Ctrl+x, ¬x right Alt+x, § Shift+
+    // right Alt (¶ with right Ctrl too), anything else is typed (key down,
     // then its text).
     if let Ok(keys) = std::env::var("RETRO_EDITOR_KEYS") {
         use sdl2::keyboard::{Keycode, Mod};
@@ -322,24 +322,23 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
                 '\n' => {
                     app.key_down(Keycode::RETURN, Mod::NOMOD, &ctx);
                 }
-                // §: Shift pressed with left Alt held (Shift+C=); ¶: the
+                // §: Shift pressed with right Alt held (Shift+C=); ¶: the
                 // same with right Ctrl held too.
                 '§' | '¶' => {
-                    let mut m = Mod::LALTMOD | Mod::LSHIFTMOD;
+                    let mut m = Mod::RALTMOD | Mod::LSHIFTMOD;
                     if c == '¶' {
                         m |= Mod::RCTRLMOD;
                     }
                     app.key_down(Keycode::LSHIFT, m, &ctx);
                 }
-                // |x: right Ctrl+x, ¬x: left Alt+x (by default the CTRL
-                // and C= keys).
+                // |x: right Ctrl+x, ¬x: right Alt+x (the CTRL and C= keys).
                 '|' | '¬' => {
                     let k = chars.next().unwrap_or('A').to_ascii_lowercase();
                     let code = Keycode::from_i32(k as i32).unwrap_or(Keycode::A);
                     let m = if c == '|' {
                         Mod::RCTRLMOD
                     } else {
-                        Mod::LALTMOD
+                        Mod::RALTMOD
                     };
                     app.key_down(code, m, &ctx);
                 }
@@ -473,6 +472,7 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     let mut dropped: Vec<PathBuf> = Vec::new();
     let mut dropping = false;
     let mut first_frame = true;
+    let log_keys = std::env::var_os("RETRO_EDITOR_LOGKEYS").is_some();
     let mut min_numbers = numbers(app.config.line_numbers, 16);
     while app.running {
         // Draw the first frame straight away; after that, sleep until
@@ -502,6 +502,16 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
         pending.extend(events.poll_iter());
 
         for event in pending {
+            // RETRO_EDITOR_LOGKEYS=1: print each key and text event, to see
+            // what the system sends for a key (modifiers included).
+            if log_keys
+                && matches!(
+                    event,
+                    Event::KeyDown { .. } | Event::KeyUp { .. } | Event::TextInput { .. }
+                )
+            {
+                eprintln!("{event:?}");
+            }
             // Typing restarts the flash (a click doesn't: the cursor keeps
             // its rhythm as it moves).
             if matches!(event, Event::KeyDown { .. } | Event::TextInput { .. }) {

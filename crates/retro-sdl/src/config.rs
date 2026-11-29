@@ -10,54 +10,6 @@ use std::path::PathBuf;
 use retro_core::WrapMode;
 use retro_core::print::Paper;
 
-/// Which PC key acts as one of the machine's modifier keys (CTRL, or the
-/// Commodore key): Ctrl or Alt (on a Mac, control or Option), on the left
-/// or the right.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ControlKey {
-    pub alt: bool,
-    pub right: bool,
-}
-
-impl ControlKey {
-    /// Right Ctrl on Windows and Linux (left Ctrl is for the editor's
-    /// shortcuts); on a Mac, whose shortcuts use Command, the left control
-    /// key (laptops have no right one).
-    pub const DEFAULT: ControlKey = ControlKey {
-        alt: false,
-        right: !cfg!(target_os = "macos"),
-    };
-
-    /// The Commodore (C=) key: left Alt (Option on a Mac).
-    pub const COMMODORE: ControlKey = ControlKey {
-        alt: true,
-        right: false,
-    };
-
-    /// "CTRL" or "ALT" ("CONTROL" or "OPTION" on a Mac).
-    pub fn modifier_label(alt: bool) -> &'static str {
-        match (alt, cfg!(target_os = "macos")) {
-            (false, false) => "CTRL",
-            (true, false) => "ALT",
-            (false, true) => "CONTROL",
-            (true, true) => "OPTION",
-        }
-    }
-
-    pub fn side_label(right: bool) -> &'static str {
-        if right { "Right" } else { "Left" }
-    }
-
-    /// E.g. "RIGHT-CTRL".
-    pub fn label(self) -> String {
-        format!(
-            "{}-{}",
-            Self::side_label(self.right).to_uppercase(),
-            Self::modifier_label(self.alt)
-        )
-    }
-}
-
 /// Where Open and Save As dialogs start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DirMode {
@@ -164,10 +116,9 @@ pub struct Config {
     /// The other systems' settings, by id. (The current system's are in
     /// the fields below; [`Config::store`] copies them in here.)
     pub systems: BTreeMap<String, SystemConfig>,
-    /// The PC key used as the CTRL key.
-    pub control_key: ControlKey,
-    /// The PC key used as the Commodore (C=) key.
-    pub commodore_key: ControlKey,
+    /// The right Alt key is the Commodore (C=) key (else AltGr, or on a
+    /// Mac Option, typing characters). Left Alt is always the system's.
+    pub right_alt_cbm: bool,
     pub wrap: WrapMode,
     /// Pixels per font pixel.
     pub scale: u32,
@@ -253,8 +204,7 @@ impl Default for Config {
         Self {
             system: String::new(),
             systems: BTreeMap::new(),
-            control_key: ControlKey::DEFAULT,
-            commodore_key: ControlKey::COMMODORE,
+            right_alt_cbm: true,
             wrap: WrapMode::Native,
             scale: 2,
             line_warning_on: true,
@@ -370,36 +320,11 @@ impl Config {
             }
             match k.trim() {
                 "system" => c.system = v.to_string(),
-                // Before 1.2: right_ctrl or left_alt. On a Mac right_ctrl
-                // meant the control key, which laptops have on the left.
-                "control_key" => match v {
-                    "right_ctrl" => c.control_key = ControlKey::DEFAULT,
-                    "left_alt" => {
-                        c.control_key = ControlKey {
-                            alt: true,
-                            right: false,
-                        }
-                    }
-                    _ => {}
-                },
-                "control_key_modifier" => match v {
-                    "ctrl" => c.control_key.alt = false,
-                    "alt" => c.control_key.alt = true,
-                    _ => {}
-                },
-                "control_key_side" => match v {
-                    "left" => c.control_key.right = false,
-                    "right" => c.control_key.right = true,
-                    _ => {}
-                },
-                "commodore_key_modifier" => match v {
-                    "ctrl" => c.commodore_key.alt = false,
-                    "alt" => c.commodore_key.alt = true,
-                    _ => {}
-                },
-                "commodore_key_side" => match v {
-                    "left" => c.commodore_key.right = false,
-                    "right" => c.commodore_key.right = true,
+                // (Older versions had settings for the CTRL and C= keys;
+                // CTRL is now always the right Ctrl, C= the right Alt.)
+                "right_alt" => match v {
+                    "cbm" => c.right_alt_cbm = true,
+                    "altgr" => c.right_alt_cbm = false,
                     _ => {}
                 },
                 "line_numbers" => c.line_numbers = v == "on",
@@ -459,11 +384,8 @@ impl Config {
     pub fn to_text(&self) -> String {
         format!(
             "# Retro editor settings\n\
-             # The CTRL and C= keys: ctrl | alt, on the left | right\n\
-             control_key_modifier = {}\n\
-             control_key_side = {}\n\
-             commodore_key_modifier = {}\n\
-             commodore_key_side = {}\n\
+             # The right Alt key: cbm (the C= key) | altgr (types characters)\n\
+             right_alt = {}\n\
              line_numbers = {}\n\
              # Colour and reverse codes: shown, and acting on the text\n\
              show_codes = {}\n\
@@ -500,22 +422,7 @@ impl Config {
              # The system a new window starts in, then each system's own settings\n\
              system = {}\n\
              {}",
-            if self.control_key.alt { "alt" } else { "ctrl" },
-            if self.control_key.right {
-                "right"
-            } else {
-                "left"
-            },
-            if self.commodore_key.alt {
-                "alt"
-            } else {
-                "ctrl"
-            },
-            if self.commodore_key.right {
-                "right"
-            } else {
-                "left"
-            },
+            if self.right_alt_cbm { "cbm" } else { "altgr" },
             on_off(self.line_numbers),
             on_off(self.show_codes),
             on_off(self.act_on_codes),
@@ -633,8 +540,7 @@ impl Config {
         let Config {
             system,
             systems,
-            control_key,
-            commodore_key,
+            right_alt_cbm,
             wrap,
             scale,
             line_warning_on,
@@ -675,8 +581,7 @@ impl Config {
         }
         changed!(
             system,
-            control_key,
-            commodore_key,
+            right_alt_cbm,
             wrap,
             scale,
             line_warning_on,
@@ -746,14 +651,7 @@ mod tests {
                     ..SystemConfig::default()
                 },
             )]),
-            control_key: ControlKey {
-                alt: true,
-                right: true,
-            },
-            commodore_key: ControlKey {
-                alt: false,
-                right: true,
-            },
+            right_alt_cbm: false,
             line_numbers: true,
             show_codes: false,
             act_on_codes: false,
@@ -891,19 +789,10 @@ mod tests {
     }
 
     #[test]
-    fn old_control_key_settings_load() {
-        let c = Config::parse("control_key = left_alt");
-        assert_eq!(
-            c.control_key,
-            ControlKey {
-                alt: true,
-                right: false
-            }
-        );
-        assert_eq!(
-            Config::parse("control_key = right_ctrl").control_key,
-            ControlKey::DEFAULT
-        );
+    fn old_control_key_settings_are_ignored() {
+        let c = Config::parse("control_key = left_alt\ncommodore_key_side = right");
+        assert!(c.right_alt_cbm);
+        assert!(!Config::parse("right_alt = altgr").right_alt_cbm);
     }
 
     #[test]
@@ -921,9 +810,7 @@ mod tests {
         );
         assert_eq!(c.charset, 0);
         assert_eq!(c.wrap, WrapMode::Native);
-        assert_eq!(c.commodore_key, ControlKey::COMMODORE);
-        assert!(!c.control_key.alt);
-        assert_eq!(c.control_key.right, !cfg!(target_os = "macos"));
+        assert!(c.right_alt_cbm);
         assert!(c.line_warning_on);
         assert_eq!(c.line_warning, 80);
         assert_eq!(c.dir_mode, DirMode::Last);
@@ -937,8 +824,8 @@ mod tests {
 
     #[test]
     fn bad_values_use_defaults() {
-        let c = Config::parse("control_key = shift\nscale = 99\nnonsense");
-        assert_eq!(c.control_key, ControlKey::DEFAULT);
+        let c = Config::parse("right_alt = shift\nscale = 99\nnonsense");
+        assert!(c.right_alt_cbm);
         assert_eq!(c.scale, MAX_SCALE);
     }
 }

@@ -50,10 +50,8 @@ pub enum Command {
     ZoomIn,
     ZoomOut,
     Fonts,
-    /// The CTRL key: Ctrl or Alt.
-    ToggleControlAlt,
-    /// The CTRL key: left or right.
-    ToggleControlSide,
+    /// The right Alt key: the C= key, or AltGr.
+    ToggleRightAlt,
     Preferences,
     ToggleCharset,
     KeyHelp,
@@ -177,16 +175,7 @@ pub fn menus(
                 item("Zoom &In", "Ctrl++", ZoomIn),
                 item("Zoom &Out", "Ctrl+-", ZoomOut),
                 SEP,
-                item("&Right-Side CTRL Key", "", ToggleControlSide),
-                item(
-                    if cfg!(target_os = "macos") {
-                        "OP&TION as CTRL Key"
-                    } else {
-                        "&ALT as CTRL Key"
-                    },
-                    "",
-                    ToggleControlAlt,
-                ),
+                item("Right &Alt is C= Key", "", ToggleRightAlt),
                 SEP,
                 item("Fo&nts...", "", Fonts),
                 item("&Preferences...", "Ctrl+,", Preferences),

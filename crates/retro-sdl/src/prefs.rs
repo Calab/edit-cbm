@@ -9,7 +9,6 @@ use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas};
 use sdl2::video::Window;
 
-use crate::config::ControlKey;
 use crate::menu::THEME;
 use crate::ui_font::UiFont;
 
@@ -27,10 +26,7 @@ pub enum Field {
     BrdLum,
     ResetColors,
     Charset,
-    ControlAlt,
-    ControlSide,
-    CommodoreAlt,
-    CommodoreSide,
+    RightAlt,
     WarnOn,
     WarnCol,
     DirMode,
@@ -52,15 +48,7 @@ fn order(colors: bool, lums: bool) -> Vec<Field> {
     } else if colors {
         v.extend([FgHue, BgHue, BrdHue, ResetColors]);
     }
-    v.extend([
-        Charset,
-        ControlAlt,
-        ControlSide,
-        CommodoreAlt,
-        CommodoreSide,
-        WarnOn,
-        WarnCol,
-    ]);
+    v.extend([Charset, RightAlt, WarnOn, WarnCol]);
     v.extend([
         DirMode, DirPath, Browse, SaveOnExit, Defaults, SaveNow, Close,
     ]);
@@ -81,10 +69,8 @@ pub struct View<'a> {
     pub scale: u32,
     pub charsets: &'a [&'a str],
     pub charset: usize,
-    pub control_alt: bool,
-    pub control_right: bool,
-    pub commodore_alt: bool,
-    pub commodore_right: bool,
+    /// Right Alt is the C= key (else AltGr).
+    pub right_alt_cbm: bool,
     pub warn_on: bool,
     pub warn_col: usize,
     pub dir_fixed: bool,
@@ -230,25 +216,13 @@ impl Prefs {
                 Row::Charset => {
                     ui.choice(Field::Charset, cx, y, v.charsets, v.charset);
                 }
-                Row::ControlKey | Row::CommodoreKey => {
-                    let ((alt, side), (is_alt, is_right)) = if *r == Row::ControlKey {
-                        (
-                            (Field::ControlAlt, Field::ControlSide),
-                            (v.control_alt, v.control_right),
-                        )
-                    } else {
-                        (
-                            (Field::CommodoreAlt, Field::CommodoreSide),
-                            (v.commodore_alt, v.commodore_right),
-                        )
-                    };
-                    let end = ui.choice(alt, cx, y, &control_modifiers(), usize::from(is_alt));
+                Row::RightAlt => {
                     ui.choice(
-                        side,
-                        end + pad * 8,
+                        Field::RightAlt,
+                        cx,
                         y,
-                        &control_sides(),
-                        usize::from(is_right),
+                        &RIGHT_ALT,
+                        usize::from(!v.right_alt_cbm),
                     );
                 }
                 Row::Warn => {
@@ -329,8 +303,7 @@ enum Row {
     Background,
     Border,
     Charset,
-    ControlKey,
-    CommodoreKey,
+    RightAlt,
     Warn,
     Dir,
     DirPath,
@@ -347,8 +320,7 @@ fn rows(colors: bool) -> Vec<(&'static str, Row)> {
     }
     rows.extend([
         ("Character set", Row::Charset),
-        ("CTRL key", Row::ControlKey),
-        ("C= key", Row::CommodoreKey),
+        ("Right Alt key", Row::RightAlt),
         ("Line length warning", Row::Warn),
     ]);
     rows.extend([
@@ -372,17 +344,16 @@ fn label_width(font: &mut UiFont, rows: &[(&str, Row)]) -> i32 {
 const RESET_COLORS: &str = "Default";
 const LINE_NUMBERS: &str = "Line numbers";
 
-/// The CONTROL key choices: which modifier, and which side.
-fn control_modifiers() -> [&'static str; 2] {
-    [
-        ControlKey::modifier_label(false),
-        ControlKey::modifier_label(true),
-    ]
-}
-
-fn control_sides() -> [&'static str; 2] {
-    [ControlKey::side_label(false), ControlKey::side_label(true)]
-}
+/// What the right Alt key does: the Commodore key, or AltGr (typing the
+/// characters the keyboard layout puts on it).
+const RIGHT_ALT: [&str; 2] = [
+    "C= key",
+    if cfg!(target_os = "macos") {
+        "Option"
+    } else {
+        "AltGr"
+    },
+];
 
 /// The page's full size in pixels, before any clipping to the window:
 /// wide enough for its widest row.
@@ -448,9 +419,7 @@ fn row_width(font: &mut UiFont, p: i32, v: &View, row: &Row) -> i32 {
             w
         }
         Row::Charset => choice(font, v.charsets),
-        Row::ControlKey | Row::CommodoreKey => {
-            choice(font, &control_modifiers()) + p * 8 + choice(font, &control_sides())
-        }
+        Row::RightAlt => choice(font, &RIGHT_ALT),
         Row::Warn => checkbox(font, "On") + p * 6 + font.measure("after column") + spinner(font, 4),
         Row::Dir => choice(font, &["Last folder used", "This folder:"]),
         // The path field stretches to fill whatever room there is.

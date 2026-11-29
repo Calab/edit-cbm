@@ -14,7 +14,7 @@ All on `main`, 12 commits (last e0ea1ee); no remote pushed from here.
 - **Built and committed:** C64, VIC-20, PET / PET 8032 and C128 (40
   and 80 columns), each window one system and switchable (System menu,
   settings kept per system). Keyboards follow each KERNAL's tables
-  (CTRL = right Ctrl, C= = left Alt). Colour and RVS codes act and can be
+  (CTRL = right Ctrl, C= = right Alt; left Alt is the system's). Colour and RVS codes act and can be
   hidden (Show Codes F5, Act on Codes F6, Highlight Codes Shift+F5,
   charset F7 or Shift+C=). Tokenized BASIC 1, 2, 4, 7 and Simons' BASIC
   open and save as PRG, matching VICE / the cartridge byte for byte. The
