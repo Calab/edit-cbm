@@ -10,8 +10,8 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 Steve has given).
 
 ## Status (2026-11-29)
-Version 1.0.0. All on `main`; nothing is pushed from here (Steve
-pushes). Steve pushed the `v1.0.0` tag (2026-11-29), which builds the
+Version 1.1.0. All on `main`; nothing is pushed from here (Steve
+pushes). Steve pushed `v1.0.0` (2026-11-29); `v1.1.0` is next. Tags build the
 release packages.
 - **Systems:** C64, VIC-20, PET / PET 8032 and C128 (40 and 80 columns),
   each window one system and switchable (System menu, settings kept per
