@@ -436,7 +436,7 @@ impl App {
         c
     }
 
-    /// A key press, typed text or click: show the flashing cursor now and
+    /// A key press or typed text: show the flashing cursor now and
     /// start its flashing over.
     pub fn restart_flash(&mut self) {
         self.flash_start = Instant::now();
@@ -454,7 +454,7 @@ impl App {
     }
 
     /// Whether the cursor shows now: in the first half of each flash.
-    /// Each key press or click starts it on.
+    /// Each key press starts it on.
     pub fn cursor_visible(&self) -> bool {
         (self.flash_start.elapsed().as_millis() as u64 / CURSOR_FLASH_MS).is_multiple_of(2)
     }

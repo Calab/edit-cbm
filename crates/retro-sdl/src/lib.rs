@@ -502,10 +502,9 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
         pending.extend(events.poll_iter());
 
         for event in pending {
-            if matches!(
-                event,
-                Event::KeyDown { .. } | Event::TextInput { .. } | Event::MouseButtonDown { .. }
-            ) {
+            // Typing restarts the flash (a click doesn't: the cursor keeps
+            // its rhythm as it moves).
+            if matches!(event, Event::KeyDown { .. } | Event::TextInput { .. }) {
                 app.restart_flash();
             }
             let frame = app.frame(canvas.output_size()?);
