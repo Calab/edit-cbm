@@ -9,6 +9,7 @@ use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas};
 use sdl2::video::Window;
 
+use crate::line_edit::{Edges, Sel};
 use crate::menu::THEME;
 use crate::ui_font::UiFont;
 
@@ -82,6 +83,7 @@ pub struct View<'a> {
     pub warn_col: usize,
     pub dir_fixed: bool,
     pub dir_path: &'a str,
+    pub dir_sel: Sel,
     pub save_on_exit: bool,
     pub colors: Option<ColorView>,
 }
@@ -102,6 +104,8 @@ pub struct Prefs {
     focus: usize,
     /// Clickable spots from the last draw.
     hits: Vec<(Rect, Field, Op)>,
+    /// Where the folder box's characters fell, for clicks.
+    edges: Vec<(Field, Edges)>,
 }
 
 impl Prefs {
@@ -112,6 +116,7 @@ impl Prefs {
             order: order(colors, lums),
             focus: 0,
             hits: Vec::new(),
+            edges: Vec::new(),
         }
     }
 
@@ -133,6 +138,14 @@ impl Prefs {
             .iter()
             .find(|(r, ..)| r.contains_point((x, y)))
             .map(|&(_, f, op)| (f, op))
+    }
+
+    /// The character boundary of a text field nearest to pixel `x`.
+    pub fn text_offset(&self, field: Field, x: i32) -> Option<usize> {
+        self.edges
+            .iter()
+            .find(|(f, _)| *f == field)
+            .and_then(|(_, e)| e.at(x))
     }
 
     pub fn draw(
@@ -181,6 +194,7 @@ impl Prefs {
             hits: &mut self.hits,
             rings: Vec::new(),
             in_row: |f| matches!(f, Field::Browse | Field::ResetColors),
+            edges: Vec::new(),
         };
         let lx = x0 + pad * 4;
         let cx = lx + label_w + pad * 6;
@@ -264,7 +278,15 @@ impl Prefs {
                 Row::DirPath => {
                     let bw = ui.font.measure("Browse...") + pad * 4;
                     let fw = x0 + w - pad * 4 - cx - bw - pad * 2;
-                    ui.text_field(Field::DirPath, cx, y, fw, v.dir_path);
+                    ui.text_field(
+                        Field::DirPath,
+                        cx,
+                        y,
+                        fw,
+                        v.dir_path,
+                        v.dir_sel.cursor,
+                        v.dir_sel.anchor,
+                    );
                     ui.button(Field::Browse, cx + fw + pad * 2, y, "Browse...");
                 }
                 Row::Save => {
@@ -307,6 +329,7 @@ impl Prefs {
             "Preferences control drawn past the page edge"
         );
 
+        self.edges = std::mem::take(&mut ui.edges);
         ui.draw_focus();
     }
 }

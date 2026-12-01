@@ -15,6 +15,7 @@ use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas, Texture};
 use sdl2::video::Window;
 
+use crate::line_edit::{self, Clip, Keys, Rules, Sel};
 use crate::menu::THEME;
 use crate::new_image::{self, NewImagePopup};
 use crate::render::Grid;
@@ -114,7 +115,9 @@ pub enum Action {
 /// last try failed.
 pub struct NewDirPopup {
     pub name: Vec<u8>,
-    cursor: usize,
+    sel: Sel,
+    /// The name box and where its text starts, from the last draw.
+    name_at: Option<(Rect, i32, i32)>,
     /// The size typed, where the disk needs one (tracks on a 1581), and
     /// whether it has the focus rather than the name.
     pub size: String,
@@ -187,7 +190,9 @@ pub struct ImagePage {
     /// The File name box: the name in machine codes, and where the
     /// cursor is in it.
     pub name: Vec<u8>,
-    cursor: usize,
+    sel: Sel,
+    /// Where the name box's text starts and the cell width, from the last draw.
+    name_at: (i32, i32),
     focus: Field,
     tree_top: usize,
     files_top: usize,
@@ -235,7 +240,8 @@ impl ImagePage {
             dir: 0,
             selected: 0,
             name: Vec::new(),
-            cursor: 0,
+            sel: Sel::default(),
+            name_at: (0, 1),
             focus: Self::first_focus(mode),
             tree_top: 0,
             files_top: 0,
@@ -454,19 +460,12 @@ impl ImagePage {
             }
             out
         };
-        self.cursor = self.name.len();
+        self.sel = Sel::at_end(self.name.len());
     }
 
     /// A typed character as it goes in a name, or `None`.
     fn name_char(&self, code: u8) -> Option<u8> {
-        match &self.vol {
-            Some(v) => v.name_char(code),
-            None => match code {
-                b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' => Some(code),
-                b'a'..=b'z' => Some(code.to_ascii_uppercase()),
-                _ => None,
-            },
-        }
+        name_code(&self.vol, code)
     }
 
     /// Text typed while the page is open, in machine codes: into the
@@ -490,23 +489,72 @@ impl ImagePage {
             p.error = None;
             return;
         }
-        let codes: Vec<u8> = codes.iter().filter_map(|&c| self.name_char(c)).collect();
-        let max = self.name_max;
-        let (name, cursor) = match &mut self.new_dir {
+        let vol = &self.vol;
+        let rules = Rules {
+            filter: &|c: u8| name_code(vol, c),
+            max: self.name_max,
+        };
+        let (name, sel) = match &mut self.new_dir {
             Some(p) => {
                 p.error = None;
-                (&mut p.name, &mut p.cursor)
+                (&mut p.name, &mut p.sel)
             }
-            None if self.focus == Field::Name => (&mut self.name, &mut self.cursor),
+            None if self.focus == Field::Name => (&mut self.name, &mut self.sel),
             None => return,
         };
-        for c in codes {
-            if name.len() >= max {
-                break;
-            }
-            name.insert(*cursor, c);
-            *cursor += 1;
+        line_edit::insert(name, sel, codes, &rules);
+    }
+
+    /// Whether the focus is in a box of machine characters (the File name
+    /// box, a pop-up's name, the New Image volume name or disk ID).
+    pub fn in_glyph_box(&self) -> bool {
+        if self.delete.is_some() {
+            return false;
         }
+        if let Some(p) = &self.new_image {
+            return p.in_glyph_box();
+        }
+        match &self.new_dir {
+            Some(p) => !p.on_size,
+            None => self.focus == Field::Name,
+        }
+    }
+
+    /// An editing key in a box of machine characters (cursor, selection,
+    /// words, clipboard). Whether it was used.
+    pub fn glyph_key(&mut self, k: sdl2::keyboard::Keycode, keys: Keys, clip: &mut Clip) -> bool {
+        if !self.in_glyph_box() {
+            return false;
+        }
+        if let Some(p) = &mut self.new_image {
+            return p.glyph_key(k, keys, clip);
+        }
+        let vol = &self.vol;
+        let rules = Rules {
+            filter: &|c: u8| name_code(vol, c),
+            max: self.name_max,
+        };
+        let (name, sel) = match &mut self.new_dir {
+            Some(p) => {
+                p.error = None;
+                (&mut p.name, &mut p.sel)
+            }
+            None => (&mut self.name, &mut self.sel),
+        };
+        line_edit::key(name, sel, k, keys, clip, &rules)
+    }
+
+    /// An editing key for a plain text box in the New Image pop-up.
+    /// Whether it was used.
+    pub fn text_key(
+        &mut self,
+        k: sdl2::keyboard::Keycode,
+        keys: crate::line_edit::Keys,
+        clip: &mut crate::line_edit::Clip<char>,
+    ) -> bool {
+        self.new_image
+            .as_mut()
+            .is_some_and(|p| p.in_text_box() && p.text_key(k, keys, clip))
     }
 
     /// Whether typed text is wanted (a name box has the focus).
@@ -554,7 +602,8 @@ impl ImagePage {
         if self.can_make_dir() {
             self.new_dir = Some(NewDirPopup {
                 name: Vec::new(),
-                cursor: 0,
+                sel: Sel::default(),
+                name_at: None,
                 size: self.dir_size.map_or(String::new(), |(_, d)| d.to_string()),
                 on_size: false,
                 error: None,
@@ -590,7 +639,8 @@ impl ImagePage {
     fn open_rename(&mut self) {
         if let Some(e) = self.editable_entry() {
             self.new_dir = Some(NewDirPopup {
-                cursor: e.name.len(),
+                sel: Sel::at_end(e.name.len()),
+                name_at: None,
                 name: e.name.clone(),
                 size: String::new(),
                 on_size: false,
@@ -816,7 +866,7 @@ impl ImagePage {
                     p.size.pop();
                 }
                 _ if p.on_size => {}
-                _ => edit_name(&mut p.name, &mut p.cursor, k),
+                _ => {}
             }
             return Action::None;
         }
@@ -849,7 +899,7 @@ impl ImagePage {
                     _ => {}
                 }
             }
-            Field::Name => edit_name(&mut self.name, &mut self.cursor, k),
+            Field::Name => {}
             Field::Tree => {
                 let n = self.tree.len();
                 let to = match k {
@@ -915,10 +965,10 @@ impl ImagePage {
     }
 
     /// A left click; `double` for a double click.
-    pub fn click(&mut self, x: i32, y: i32, double: bool) -> Action {
+    pub fn click(&mut self, x: i32, y: i32, shift: bool, double: bool) -> Action {
         // A pop-up: only it works while it's open.
         if let Some(p) = &mut self.new_image {
-            return match p.click(x, y) {
+            return match p.click(x, y, shift, double) {
                 new_image::Action::Create => Action::CreateImage,
                 new_image::Action::ChooseFolder => Action::ChooseImageFolder,
                 new_image::Action::Cancel => {
@@ -937,12 +987,20 @@ impl ImagePage {
             return Action::None;
         }
         self.notice = None;
-        if let Some(p) = &self.new_dir {
+        if let Some(p) = &mut self.new_dir {
             match p.hits.iter().find(|(r, _)| r.contains_point((x, y))) {
                 Some(&(_, true)) if p.rename_of.is_some() => return Action::Rename,
                 Some(&(_, true)) => return Action::MakeDir,
                 Some(&(_, false)) => self.new_dir = None,
-                None => {}
+                None => {
+                    if let Some((r, left, cell)) = p.name_at
+                        && r.contains_point((x, y))
+                    {
+                        p.on_size = false;
+                        let at = line_edit::cell_at(x, left, cell, p.name.len());
+                        line_edit::click(&p.name, &mut p.sel, at, shift, double);
+                    }
+                }
             }
             return Action::None;
         }
@@ -967,6 +1025,11 @@ impl ImagePage {
         }
         if let Some(&(_, f, op)) = self.hits.iter().find(|(r, ..)| r.contains_point((x, y))) {
             self.focus = f;
+            if f == Field::Name {
+                let (left, cell) = self.name_at;
+                let at = line_edit::cell_at(x, left, cell, self.name.len());
+                line_edit::click(&self.name, &mut self.sel, at, shift, double);
+            }
             return match f {
                 Field::FileType => {
                     if let Op::Choose(i) = op {
@@ -1150,6 +1213,7 @@ impl ImagePage {
                 hits: &mut hits,
                 rings: Vec::new(),
                 in_row: |f| f == Field::Choose,
+                edges: Vec::new(),
             };
             // Image: path ......... [Choose Image...]
             let cw = button(ui.font, CHOOSE);
@@ -1422,18 +1486,16 @@ impl ImagePage {
                 ui.field_box(Field::Name, r);
                 let gx = bx + pad;
                 let gy = ny + (row_h - cell) / 2;
-                g.push((gx, gy, self.name.clone(), t.text, r));
-                if focus == Field::Name {
-                    // A block cursor, the character under it reversed.
-                    let cx = gx + self.cursor as i32 * cell;
-                    ui.canvas.set_draw_color(t.text);
-                    let _ = ui
-                        .canvas
-                        .fill_rect(Rect::new(cx, gy, cell as u32, cell as u32));
-                    if let Some(&c) = self.name.get(self.cursor) {
-                        g.push((cx, gy, vec![c], Color::RGB(0xFF, 0xFF, 0xFF), r));
-                    }
-                }
+                self.name_at = (gx, cell);
+                let pieces = line_edit::mark_glyphs(
+                    ui.canvas,
+                    (gx, gy),
+                    cell,
+                    &self.name,
+                    &self.sel,
+                    focus == Field::Name,
+                );
+                g.extend(pieces.into_iter().map(|(x, y, c, col)| (x, y, c, col, r)));
                 let note = if self.write_protected {
                     Some("Write-protected: can't save here".to_string())
                 } else {
@@ -1640,15 +1702,15 @@ impl ImagePage {
         }
         let gx = fx + pad;
         let gy = y + (row_h - cell) / 2;
-        glyphs.push((gx, gy, p.name.clone(), t.text));
-        if !p.on_size {
-            let cx = gx + p.cursor as i32 * cell;
-            canvas.set_draw_color(t.text);
-            let _ = canvas.fill_rect(Rect::new(cx, gy, cell as u32, cell as u32));
-            if let Some(&c) = p.name.get(p.cursor) {
-                glyphs.push((cx, gy, vec![c], Color::RGB(0xFF, 0xFF, 0xFF)));
-            }
-        }
+        p.name_at = Some((r, gx, cell));
+        glyphs.extend(line_edit::mark_glyphs(
+            canvas,
+            (gx, gy),
+            cell,
+            &p.name,
+            &p.sel,
+            !p.on_size,
+        ));
         y += row_h + pad;
         // Tracks: [3  ] (a 1581 partition's size)
         if sized {
@@ -1833,22 +1895,16 @@ impl ImagePage {
     }
 }
 
-/// An editing key in a name box: arrows, Home, End, Backspace, Delete.
-fn edit_name(name: &mut Vec<u8>, cursor: &mut usize, k: sdl2::keyboard::Keycode) {
-    use sdl2::keyboard::Keycode as K;
-    match k {
-        K::LEFT => *cursor = cursor.saturating_sub(1),
-        K::RIGHT => *cursor = (*cursor + 1).min(name.len()),
-        K::HOME => *cursor = 0,
-        K::END => *cursor = name.len(),
-        K::BACKSPACE if *cursor > 0 => {
-            *cursor -= 1;
-            name.remove(*cursor);
-        }
-        K::DELETE if *cursor < name.len() => {
-            name.remove(*cursor);
-        }
-        _ => {}
+/// A typed character as it goes in a name on this disk (or in a file
+/// name when no disk is open), or `None`.
+fn name_code(vol: &Option<Box<dyn DiskVolume>>, code: u8) -> Option<u8> {
+    match vol {
+        Some(v) => v.name_char(code),
+        None => match code {
+            b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' => Some(code),
+            b'a'..=b'z' => Some(code.to_ascii_uppercase()),
+            _ => None,
+        },
     }
 }
 

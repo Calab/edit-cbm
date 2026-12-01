@@ -11,6 +11,7 @@ use sdl2::rect::Rect;
 use sdl2::render::{BlendMode, Canvas, Texture};
 use sdl2::video::Window;
 
+use crate::line_edit::{self, Clip, Edges, Keys, Rules, Sel};
 use crate::menu::THEME;
 use crate::render::Grid;
 use crate::ui_font::UiFont;
@@ -73,10 +74,19 @@ pub struct NewImagePopup {
     size: usize,
     /// The custom size: sectors as typed, and which sector size.
     sectors: String,
+    sectors_sel: Sel,
+    /// The file name box's cursor (the name is `file`).
+    file_sel: Sel,
     custom_size: usize,
     container: usize,
     volume: Vec<u8>,
+    volume_sel: Sel,
     volume_id: Vec<u8>,
+    id_sel: Sel,
+    /// Where the volume name and disk ID text start and the cell width,
+    /// from the last draw.
+    volume_at: (i32, i32),
+    id_at: (i32, i32),
     /// The folder the image will be saved in, if one is known.
     folder: Option<PathBuf>,
     /// The file name typed, without the extension; until something is
@@ -88,6 +98,8 @@ pub struct NewImagePopup {
     /// Why the last Create failed.
     pub error: Option<String>,
     hits: Vec<(Rect, Field, Op)>,
+    /// Where the File and Sectors boxes' characters fell, for clicks.
+    edges: Vec<(Field, Edges)>,
 }
 
 impl NewImagePopup {
@@ -123,16 +135,23 @@ impl NewImagePopup {
             system: 0,
             size: 0,
             sectors: String::new(),
+            sectors_sel: Sel::default(),
+            file_sel: Sel::default(),
             custom_size: 1,
             container: 0,
             volume: Vec::new(),
+            volume_sel: Sel::default(),
             volume_id: Vec::new(),
+            id_sel: Sel::default(),
+            volume_at: (0, 1),
+            id_at: (0, 1),
             folder: None,
             file: None,
             volume_label: disks.volume_name_label(),
             focus: Field::System,
             error: None,
             hits: Vec::new(),
+            edges: Vec::new(),
         }
     }
 
@@ -312,40 +331,96 @@ impl NewImagePopup {
     /// into its box.
     pub fn type_codes(&mut self, codes: &[u8]) {
         match self.focus {
-            Field::Sectors => {
-                for &c in codes {
-                    if c.is_ascii_digit() && self.sectors.len() < 5 {
-                        self.sectors.push(c as char);
-                    }
+            Field::Sectors | Field::File => {
+                let typed: String = codes.iter().map(|&c| c as char).collect();
+                let f = self.focus;
+                if let Some((text, sel, rules)) = self.text_box(f) {
+                    line_edit::insert_string(text, sel, &typed, &rules);
                 }
             }
-            Field::Volume => {
+            Field::Volume | Field::VolumeId => {
                 let max = self.sys().volume_max;
-                for &c in codes {
-                    if (0x20..=0x7E).contains(&c) && self.volume.len() < max {
-                        self.volume.push(c);
-                    }
-                }
-            }
-            Field::VolumeId => {
-                for &c in codes {
-                    if (0x20..=0x7E).contains(&c) && self.volume_id.len() < ID_LEN {
-                        self.volume_id.push(c);
-                    }
-                }
-            }
-            Field::File => {
-                let mut name = self.base_name();
-                for &c in codes {
-                    if file_char(c as char) && name.len() < FILE_MAX {
-                        name.push(c as char);
-                    }
-                }
-                self.file = Some(name);
+                let (text, sel, rules) = match self.focus {
+                    Field::Volume => (&mut self.volume, &mut self.volume_sel, volume_rules(max)),
+                    _ => (&mut self.volume_id, &mut self.id_sel, volume_rules(ID_LEN)),
+                };
+                line_edit::insert(text, sel, codes, &rules);
             }
             _ => return,
         }
         self.error = None;
+    }
+
+    /// The text, selection and rules of a plain text box (Sectors or File);
+    /// the file name becomes the typed one on the first edit.
+    #[allow(clippy::type_complexity)]
+    fn text_box(&mut self, f: Field) -> Option<(&mut String, &mut Sel, Rules<'static, char>)> {
+        match f {
+            Field::Sectors => Some((
+                &mut self.sectors,
+                &mut self.sectors_sel,
+                Rules {
+                    filter: &|c: char| c.is_ascii_digit().then_some(c),
+                    max: 5,
+                },
+            )),
+            Field::File => {
+                if self.file.is_none() {
+                    let base = self.base_name();
+                    self.file_sel = Sel::at_end(base.chars().count());
+                    self.file = Some(base);
+                }
+                Some((
+                    self.file.as_mut()?,
+                    &mut self.file_sel,
+                    Rules {
+                        filter: &|c: char| file_char(c).then_some(c),
+                        max: FILE_MAX,
+                    },
+                ))
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether a box of machine characters has the focus.
+    pub fn in_glyph_box(&self) -> bool {
+        matches!(self.focus, Field::Volume | Field::VolumeId)
+    }
+
+    /// An editing key in the volume name or disk ID box. Whether it was
+    /// used.
+    pub fn glyph_key(&mut self, k: Keycode, keys: Keys, clip: &mut Clip) -> bool {
+        let max = self.sys().volume_max;
+        let (text, sel, rules) = match self.focus {
+            Field::Volume => (&mut self.volume, &mut self.volume_sel, volume_rules(max)),
+            Field::VolumeId => (&mut self.volume_id, &mut self.id_sel, volume_rules(ID_LEN)),
+            _ => return false,
+        };
+        let used = line_edit::key(text, sel, k, keys, clip, &rules);
+        if used {
+            self.error = None;
+        }
+        used
+    }
+
+    /// Whether a plain text box has the focus.
+    pub fn in_text_box(&self) -> bool {
+        matches!(self.focus, Field::Sectors | Field::File)
+    }
+
+    /// An editing key in the Sectors or File box (cursor, selection, words,
+    /// clipboard). Whether it was used.
+    pub fn text_key(&mut self, k: Keycode, keys: Keys, clip: &mut Clip<char>) -> bool {
+        let f = self.focus;
+        let Some((text, sel, rules)) = self.text_box(f) else {
+            return false;
+        };
+        let used = line_edit::key_string(text, sel, k, keys, clip, &rules);
+        if used {
+            self.error = None;
+        }
+        used
     }
 
     pub fn key(&mut self, k: Keycode, shift: bool) -> Action {
@@ -371,26 +446,6 @@ impl NewImagePopup {
                 Field::Cancel => return Action::Cancel,
                 _ => {}
             },
-            Keycode::BACKSPACE => {
-                match self.focus {
-                    Field::Sectors => {
-                        self.sectors.pop();
-                    }
-                    Field::Volume => {
-                        self.volume.pop();
-                    }
-                    Field::VolumeId => {
-                        self.volume_id.pop();
-                    }
-                    Field::File => {
-                        let mut name = self.base_name();
-                        name.pop();
-                        self.file = Some(name);
-                    }
-                    _ => {}
-                }
-                self.error = None;
-            }
             Keycode::LEFT | Keycode::RIGHT => {
                 let d: isize = if k == Keycode::LEFT { -1 } else { 1 };
                 let step = |i: usize, n: usize| (i as isize + d).clamp(0, n as isize - 1) as usize;
@@ -419,11 +474,32 @@ impl NewImagePopup {
         Action::None
     }
 
-    pub fn click(&mut self, x: i32, y: i32) -> Action {
+    pub fn click(&mut self, x: i32, y: i32, shift: bool, double: bool) -> Action {
         let Some(&(_, f, op)) = self.hits.iter().find(|(r, ..)| r.contains_point((x, y))) else {
             return Action::None;
         };
         self.focus = f;
+        if matches!(f, Field::Volume | Field::VolumeId) {
+            let (text, sel, (left, cell)) = if f == Field::Volume {
+                (&self.volume, &mut self.volume_sel, self.volume_at)
+            } else {
+                (&self.volume_id, &mut self.id_sel, self.id_at)
+            };
+            let at = line_edit::cell_at(x, left, cell, text.len());
+            line_edit::click(text, sel, at, shift, double);
+            return Action::None;
+        }
+        if matches!(f, Field::Sectors | Field::File) {
+            let at = self
+                .edges
+                .iter()
+                .find(|(g, _)| *g == f)
+                .and_then(|(_, e)| e.at(x));
+            if let (Some(at), Some((text, sel, _))) = (at, self.text_box(f)) {
+                line_edit::click_string(text, sel, at, shift, double);
+            }
+            return Action::None;
+        }
         match (f, op) {
             (Field::Create, _) => Action::Create,
             (Field::Cancel, _) => Action::Cancel,
@@ -518,8 +594,8 @@ impl NewImagePopup {
         let fx = lx + label_w + pad * 3;
         let mut y = y0 + title_h + pad * 3;
         let text_y = |y: i32| y + (row - lh) / 2;
-        let mut glyphs = None;
-        let mut ids = None;
+        let mut glyphs = Vec::new();
+        let ids;
         let mut hits = std::mem::take(&mut self.hits);
         hits.clear();
         let holds: Vec<bool> = (0..self.containers.len()).map(|c| self.holds(c)).collect();
@@ -534,6 +610,7 @@ impl NewImagePopup {
                 hits: &mut hits,
                 rings: Vec::new(),
                 in_row: |_| false,
+                edges: Vec::new(),
             };
             ui.font.draw(ui.canvas, lx, text_y(y), "DOS:", t.text);
             ui.choice(Field::System, fx, text_y(y), &system_names, self.system);
@@ -552,7 +629,15 @@ impl NewImagePopup {
             if self.is_custom() {
                 ui.font.draw(ui.canvas, lx, text_y(y), "Sectors:", t.text);
                 let sw = ui.font.measure("000000") + pad * 2;
-                ui.text_field(Field::Sectors, fx, text_y(y), sw, &self.sectors);
+                ui.text_field(
+                    Field::Sectors,
+                    fx,
+                    text_y(y),
+                    sw,
+                    &self.sectors,
+                    self.sectors_sel.cursor,
+                    self.sectors_sel.anchor,
+                );
                 let mut cx = fx + sw + pad * 4;
                 if custom_labels.len() > 1 {
                     let opts: Vec<&str> = custom_labels.iter().map(String::as_str).collect();
@@ -580,7 +665,7 @@ impl NewImagePopup {
                 }
                 y += row;
             }
-            let mut id_glyphs = None;
+            let mut id_glyphs = Vec::new();
             if volume_name {
                 ui.font
                     .draw(ui.canvas, lx, text_y(y), self.volume_label, t.text);
@@ -594,14 +679,15 @@ impl NewImagePopup {
                 ui.field_box(Field::Volume, r);
                 let gx = fx + pad;
                 let gy = r.y() + pad / 2;
-                if self.focus == Field::Volume {
-                    let cx = gx + self.volume.len() as i32 * cell;
-                    ui.canvas.set_draw_color(t.text);
-                    let _ = ui
-                        .canvas
-                        .fill_rect(Rect::new(cx, gy, cell as u32, cell as u32));
-                }
-                glyphs = Some((gx, gy, self.volume.clone()));
+                self.volume_at = (gx, cell);
+                glyphs = line_edit::mark_glyphs(
+                    ui.canvas,
+                    (gx, gy),
+                    cell,
+                    &self.volume,
+                    &self.volume_sel,
+                    self.focus == Field::Volume,
+                );
                 y += row;
             }
             if volume_id {
@@ -616,14 +702,15 @@ impl NewImagePopup {
                 ui.field_box(Field::VolumeId, r);
                 let gx = fx + pad;
                 let gy = r.y() + pad / 2;
-                if self.focus == Field::VolumeId {
-                    let cx = gx + self.volume_id.len() as i32 * cell;
-                    ui.canvas.set_draw_color(t.text);
-                    let _ = ui
-                        .canvas
-                        .fill_rect(Rect::new(cx, gy, cell as u32, cell as u32));
-                }
-                id_glyphs = Some((gx, gy, self.volume_id.clone()));
+                self.id_at = (gx, cell);
+                id_glyphs = line_edit::mark_glyphs(
+                    ui.canvas,
+                    (gx, gy),
+                    cell,
+                    &self.volume_id,
+                    &self.id_sel,
+                    self.focus == Field::VolumeId,
+                );
                 y += row;
             }
             // Folder: [Choose Folder...]
@@ -648,7 +735,13 @@ impl NewImagePopup {
             let ext = format!(".{}", self.extension());
             let ew = ui.font.measure(&ext);
             let fw = (ui.font.measure("0") * 24 + pad * 2).min(w - (fx - x0) - pad * 8 - ew);
-            ui.text_field(Field::File, fx, text_y(y), fw, &self.base_name());
+            let name = self.base_name();
+            let (cursor, anchor) = if self.file.is_some() {
+                (self.file_sel.cursor, self.file_sel.anchor)
+            } else {
+                (name.chars().count(), None)
+            };
+            ui.text_field(Field::File, fx, text_y(y), fw, &name, cursor, anchor);
             ui.font
                 .draw(ui.canvas, fx + fw + pad * 2, text_y(y), &ext, t.dim);
             y += row;
@@ -666,13 +759,12 @@ impl NewImagePopup {
                 ui.button_w(f, bx, by, bw, label);
                 bx -= pad * 2;
             }
+            self.edges = std::mem::take(&mut ui.edges);
             ui.draw_focus();
-            if let Some(g) = id_glyphs {
-                ids = Some(g);
-            }
+            ids = id_glyphs;
         }
         self.hits = hits;
-        for (x, y, codes) in glyphs.into_iter().chain(ids) {
+        for (x, y, codes, fg) in glyphs.into_iter().chain(ids) {
             let mut grid = Grid {
                 canvas,
                 atlas,
@@ -681,8 +773,17 @@ impl NewImagePopup {
                 origin_x: x,
                 origin_y: y,
             };
-            grid.codes(0, 0, &codes, t.text);
+            grid.codes(0, 0, &codes, fg);
         }
+    }
+}
+
+/// What the volume name and disk ID boxes take: printable ASCII, up to
+/// `max` of them.
+fn volume_rules(max: usize) -> Rules<'static> {
+    Rules {
+        filter: &|c| (0x20..=0x7E).contains(&c).then_some(c),
+        max,
     }
 }
 

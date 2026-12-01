@@ -157,6 +157,7 @@ impl FontsPage {
             hits: &mut self.hits,
             rings: Vec::new(),
             in_row: |f| f != Field::Close,
+            edges: Vec::new(),
         };
         let lx = x0 + pad * 4;
         let cx = lx + label_w + pad * 6;

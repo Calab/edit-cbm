@@ -196,6 +196,7 @@ impl PrintPage {
             hits: &mut self.hits,
             rings: Vec::new(),
             in_row: |_| false,
+            edges: Vec::new(),
         };
         let lx = x0 + pad * 4;
         let cx = lx + label_w + pad * 6;

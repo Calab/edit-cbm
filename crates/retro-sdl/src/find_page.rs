@@ -12,6 +12,7 @@ use sdl2::rect::Rect;
 use sdl2::render::Canvas;
 use sdl2::video::Window;
 
+use crate::line_edit::{Edges, Sel};
 use crate::menu::THEME;
 use crate::ui_font::UiFont;
 use crate::widgets::{Op, Ui};
@@ -75,6 +76,7 @@ pub struct View<'a> {
     pub match_case: bool,
     pub match_inverse: bool,
     pub line: &'a str,
+    pub line_sel: Sel,
     pub editor_line: bool,
     /// The last search found nothing: say so in the panel.
     pub not_found: bool,
@@ -90,6 +92,8 @@ pub struct FindPage {
     /// character cell size, from the last draw.
     pub fields: Vec<(Field, Rect)>,
     pub cell: i32,
+    /// Where the Go to Line box's characters fell, for clicks.
+    edges: Vec<(Field, Edges)>,
     /// Whether keys go to the panel. A click in the text gives them back
     /// to the document (the panel stays open); a click on the panel, or
     /// Find again, takes them.
@@ -118,6 +122,7 @@ impl FindPage {
             area: Rect::new(0, 0, 1, 1),
             fields: Vec::new(),
             cell: 16,
+            edges: Vec::new(),
             active: true,
         };
         p.focus_on(focus);
@@ -142,6 +147,14 @@ impl FindPage {
             .iter()
             .find(|(r, ..)| r.contains_point((x, y)))
             .map(|&(_, f, op)| (f, op))
+    }
+
+    /// The character boundary of a text field nearest to pixel `x`.
+    pub fn text_offset(&self, field: Field, x: i32) -> Option<usize> {
+        self.edges
+            .iter()
+            .find(|(f, _)| *f == field)
+            .and_then(|(_, e)| e.at(x))
     }
 
     /// Whether a point is on the panel.
@@ -232,6 +245,7 @@ impl FindPage {
             hits: &mut self.hits,
             rings: Vec::new(),
             in_row: |_| true,
+            edges: Vec::new(),
         };
         let lx = x0 + pad * 3;
         let fx = lx + label_w + pad * 3;
@@ -293,7 +307,15 @@ impl FindPage {
             Mode::GoTo => {
                 let digits_w = ui.font.measure("0") * 8;
                 ui.font.draw(ui.canvas, lx, text_y(y), LINE, t.text);
-                ui.text_field(Field::LineText, fx, text_y(y), digits_w, v.line);
+                ui.text_field(
+                    Field::LineText,
+                    fx,
+                    text_y(y),
+                    digits_w,
+                    v.line,
+                    v.line_sel.cursor,
+                    v.line_sel.anchor,
+                );
                 let cx = fx + digits_w + pad * 4;
                 let after =
                     ui.checkbox(Field::EditorLine, cx, text_y(y), EDITOR_LINE, v.editor_line);
@@ -304,6 +326,7 @@ impl FindPage {
                 ui.button_w(Field::Close, gx + gw + pad * 2, text_y(y), cw, CLOSE);
             }
         }
+        self.edges = std::mem::take(&mut ui.edges);
         if self.active {
             ui.draw_focus();
         }

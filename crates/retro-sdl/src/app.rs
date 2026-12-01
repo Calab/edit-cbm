@@ -122,6 +122,7 @@ use crate::config::{self, Config, DirMode};
 use crate::find_page::{self, FindPage};
 use crate::fonts_page::{self, FontsPage};
 use crate::image_page::{self, ImagePage};
+use crate::line_edit::{self, Clip, Keys, Rules, Sel};
 use crate::local_time;
 use crate::menu::{self, Command, Geometry, ItemState, Menu, MenuState};
 use crate::new_image::NewImagePopup;
@@ -212,6 +213,10 @@ pub struct App {
     match_case: bool,
     match_inverse: bool,
     line_text: String,
+    /// The cursor and selection in the Go to Line box and the Preferences
+    /// folder box (characters).
+    line_sel: Sel,
+    dir_sel: Sel,
     /// Lines in capitals, waiting for an answer in the Import dialog.
     pending_case: Option<Vec<Vec<u8>>>,
     /// Help > Copy Samples, waiting for "Replace samples?".
@@ -342,6 +347,8 @@ impl App {
             match_case: false,
             match_inverse: false,
             line_text: String::new(),
+            line_sel: Sel::default(),
+            dir_sel: Sel::default(),
             format,
             pending_save: None,
             pending_open: None,
@@ -1169,6 +1176,7 @@ impl App {
             (FileJobKind::SamplesFolder, Some(dir)) => self.copy_samples(&dir),
             (FileJobKind::Folder, Some(dir)) => {
                 self.config.default_dir = dir.to_string_lossy().into_owned();
+                self.dir_sel = Sel::at_end(self.config.default_dir.chars().count());
                 self.config.dir_mode = DirMode::Fixed;
             }
             (FileJobKind::SaveAs { then }, Some(path)) => self.save_as_to(path, then),
@@ -2226,6 +2234,7 @@ impl App {
     fn open_goto(&mut self) {
         self.close_menu();
         self.line_text.clear();
+        self.line_sel = Sel::default();
         self.find = Some(FindPage::new(
             find_page::Mode::GoTo,
             find_page::Field::LineText,
@@ -2332,7 +2341,7 @@ impl App {
     }
 
     /// A click on the panel: on an Atari field, also put its cursor there.
-    fn find_click(&mut self, x: i32, y: i32, shift: bool, f: &Frame) -> bool {
+    fn find_click(&mut self, x: i32, y: i32, shift: bool, double: bool, f: &Frame) -> bool {
         let Some(p) = &mut self.find else {
             return false;
         };
@@ -2353,10 +2362,52 @@ impl App {
             if let Some(e) = self.focused_field() {
                 e.click(Pos { line: 0, col }, shift);
             }
+        } else if field == find_page::Field::LineText {
+            if let Some(at) = p.text_offset(field, x) {
+                line_edit::click_string(&self.line_text, &mut self.line_sel, at, shift, double);
+            }
         } else {
             self.find_apply(field, op, &f.layout);
         }
         true
+    }
+
+    /// The modifiers for the plain text boxes: Ctrl (Cmd on a Mac) is the
+    /// editor's shortcut key, Option moves by words on a Mac.
+    fn edit_keys(&self, m: Mod) -> Keys {
+        let machine_ctrl = m.intersects(self.machine_ctrl_mod());
+        let commodore = m.intersects(self.commodore_mod()) && !machine_ctrl;
+        let own = !machine_ctrl && !commodore;
+        Keys {
+            shift: m.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD),
+            ctrl: m.intersects(self.shortcut_mod()) && own,
+            option: cfg!(target_os = "macos") && m.intersects(Mod::LALTMOD | Mod::RALTMOD) && own,
+        }
+    }
+
+    /// Whether a key pastes: Ctrl+V or Shift+Insert.
+    fn wants_paste(k: Keycode, keys: Keys) -> bool {
+        let plain_shift = keys.shift && !keys.ctrl;
+        (keys.ctrl && k == Keycode::V) || (plain_shift && k == Keycode::INSERT)
+    }
+
+    /// The clipboard for a key in a plain text box: the first line of the
+    /// system clipboard for Ctrl+V.
+    fn text_clip(k: Keycode, keys: Keys, clipboard: &ClipboardUtil) -> Clip<char> {
+        let mut clip = Clip::default();
+        if Self::wants_paste(k, keys) {
+            let text = clipboard.clipboard_text().unwrap_or_default();
+            let line = text.lines().next().unwrap_or("");
+            clip.paste = Some(line.chars().filter(|c| !c.is_control()).collect());
+        }
+        clip
+    }
+
+    /// Send what a Ctrl+C or Ctrl+X copied to the system clipboard.
+    fn put_clip(clip: Clip<char>, clipboard: &ClipboardUtil) {
+        if let Some(c) = clip.copied {
+            let _ = clipboard.set_clipboard_text(&c.into_iter().collect::<String>());
+        }
     }
 
     /// A key pressed while the Find or Go to Line panel is open. Returns
@@ -2384,9 +2435,6 @@ impl App {
             // Esc closes the panel, from the fields too. (The C128's ESC
             // code is typed there with CTRL+[.)
             Keycode::ESCAPE => self.close_find(),
-            Keycode::BACKSPACE if f == F::LineText => {
-                self.line_text.pop();
-            }
             Keycode::SPACE if !f.is_text() => {
                 self.find_apply(f, Op::Toggle, layout);
                 self.find_apply(f, Op::Press, layout);
@@ -2437,8 +2485,11 @@ impl App {
 
     /// Text typed in the Go to Line field (digits only).
     fn line_text_input(&mut self, text: &str) {
-        self.line_text
-            .extend(text.chars().filter(char::is_ascii_digit));
+        let rules = Rules {
+            filter: &|c: char| c.is_ascii_digit().then_some(c),
+            max: 9,
+        };
+        line_edit::insert_string(&mut self.line_text, &mut self.line_sel, text, &rules);
     }
 
     /// The values the panel shows.
@@ -2447,6 +2498,7 @@ impl App {
             match_case: self.match_case,
             match_inverse: self.match_inverse,
             line: &self.line_text,
+            line_sel: self.line_sel,
             editor_line: self.config.goto_editor_line,
             not_found: self
                 .message
@@ -3424,6 +3476,7 @@ impl App {
             self.sys.colors.is_some_and(|c| c.lums > 1),
         );
         p.focus_on(focus);
+        self.dir_sel = Sel::at_end(self.config.default_dir.chars().count());
         self.prefs = Some(p);
     }
 
@@ -3450,6 +3503,7 @@ impl App {
             warn_col: self.config.line_warning,
             dir_fixed: self.config.dir_mode == DirMode::Fixed,
             dir_path: &self.config.default_dir,
+            dir_sel: self.dir_sel,
             save_on_exit: self.config.save_on_exit,
             colors: self
                 .sys
@@ -3593,11 +3647,34 @@ impl App {
 
     /// A key pressed while Preferences is open. Returns true if the key was
     /// used up (so the text it types should be ignored).
-    fn prefs_key(&mut self, k: Keycode, shift: bool) -> bool {
+    fn prefs_key(&mut self, k: Keycode, keys: Keys, clipboard: &ClipboardUtil) -> bool {
+        let shift = keys.shift;
         let Some(p) = &mut self.prefs else {
             return false;
         };
         let f = p.focused();
+        if f == Field::DirPath {
+            let mut clip = Self::text_clip(k, keys, clipboard);
+            let rules = Rules {
+                filter: &|c: char| (!c.is_control()).then_some(c),
+                max: 4096,
+            };
+            let before = self.config.default_dir.len();
+            if line_edit::key_string(
+                &mut self.config.default_dir,
+                &mut self.dir_sel,
+                k,
+                keys,
+                &mut clip,
+                &rules,
+            ) {
+                if self.config.default_dir.len() != before {
+                    self.config.dir_mode = DirMode::Fixed;
+                }
+                Self::put_clip(clip, clipboard);
+                return true;
+            }
+        }
         let text_field = matches!(f, Field::DirPath | Field::WarnCol);
         match k {
             Keycode::TAB => p.move_focus(if shift { -1 } else { 1 }),
@@ -3643,13 +3720,11 @@ impl App {
                     self.prefs_apply(f, Op::Press);
                 }
             }
-            Keycode::BACKSPACE => match f {
-                Field::DirPath => {
-                    self.config.default_dir.pop();
+            Keycode::BACKSPACE => {
+                if f == Field::WarnCol {
+                    self.config.line_warning /= 10;
                 }
-                Field::WarnCol => self.config.line_warning /= 10,
-                _ => {}
-            },
+            }
             _ => return !text_field,
         }
         true
@@ -3660,7 +3735,16 @@ impl App {
         let Some(p) = &self.prefs else { return };
         match p.focused() {
             Field::DirPath => {
-                self.config.default_dir.push_str(text);
+                let rules = Rules {
+                    filter: &|c: char| (!c.is_control()).then_some(c),
+                    max: 4096,
+                };
+                line_edit::insert_string(
+                    &mut self.config.default_dir,
+                    &mut self.dir_sel,
+                    text,
+                    &rules,
+                );
                 self.config.dir_mode = DirMode::Fixed;
             }
             Field::WarnCol => {
@@ -4228,7 +4312,8 @@ impl App {
         }
 
         if self.prefs.is_some() {
-            self.swallow_text = self.prefs_key(k, shift);
+            let keys = self.edit_keys(m);
+            self.swallow_text = self.prefs_key(k, keys, ctx.clipboard);
             return false;
         }
         if self.print.is_some() {
@@ -4241,7 +4326,36 @@ impl App {
             self.swallow_text = true;
             return false;
         }
+        let keys = self.edit_keys(m);
         if let Some(p) = &mut self.image_page {
+            if p.in_glyph_box() {
+                // A box of machine characters: the clipboard goes through
+                // the machine's character set.
+                let machine = self.sys.machine.as_ref();
+                let mut clip: Clip = Clip::default();
+                if Self::wants_paste(k, keys) {
+                    let text = ctx.clipboard.clipboard_text().unwrap_or_default();
+                    clip.paste = retro_core::clipboard::from_text(&text, machine)
+                        .0
+                        .into_iter()
+                        .next();
+                }
+                if p.glyph_key(k, keys, &mut clip) {
+                    if let Some(c) = clip.copied {
+                        let text = retro_core::clipboard::to_text(&[c], machine);
+                        let _ = ctx.clipboard.set_clipboard_text(&text);
+                    }
+                    self.swallow_text = true;
+                    return false;
+                }
+            } else {
+                let mut clip = Self::text_clip(k, keys, ctx.clipboard);
+                if p.text_key(k, keys, &mut clip) {
+                    Self::put_clip(clip, ctx.clipboard);
+                    self.swallow_text = true;
+                    return false;
+                }
+            }
             let action = p.key(k, shift);
             self.image_listing = p.listing;
             // Typing goes on into the File name box.
@@ -4262,6 +4376,29 @@ impl App {
         // field (if one has the focus) as if typed in the text. The
         // editor's shortcuts still work, Ctrl+A/C/X/V acting on the field.
         if let Some(p) = self.active_find() {
+            if p.focused() == find_page::Field::LineText {
+                let keys = self.edit_keys(m);
+                let mut clip = Self::text_clip(k, keys, ctx.clipboard);
+                let rules = Rules {
+                    filter: &|c: char| c.is_ascii_digit().then_some(c),
+                    max: 9,
+                };
+                if line_edit::key_string(
+                    &mut self.line_text,
+                    &mut self.line_sel,
+                    k,
+                    keys,
+                    &mut clip,
+                    &rules,
+                ) {
+                    Self::put_clip(clip, ctx.clipboard);
+                    self.swallow_text = true;
+                    return false;
+                }
+            }
+            let Some(p) = self.active_find() else {
+                return false;
+            };
             let in_field = p.focused().is_atari();
             if in_field
                 && !machine_ctrl
@@ -4276,6 +4413,18 @@ impl App {
                 } {
                     e.apply(action, &field_layout, machine, shift);
                 }
+                self.swallow_text = true;
+                return false;
+            }
+            // Shift+Delete cuts, Shift+Insert pastes, Ctrl+Insert copies.
+            let old_clip = match k {
+                Keycode::DELETE if shift && !editor_ctrl => Some(Keycode::X),
+                Keycode::INSERT if shift && !editor_ctrl => Some(Keycode::V),
+                Keycode::INSERT if editor_ctrl && !shift => Some(Keycode::C),
+                _ => None,
+            };
+            if let Some(ck) = old_clip.filter(|_| in_field && !machine_ctrl) {
+                self.field_clipboard(ck, ctx.clipboard);
                 self.swallow_text = true;
                 return false;
             }
@@ -4528,7 +4677,14 @@ impl App {
         if let Some(p) = &mut self.prefs {
             if let Some((f, op)) = p.hit(x, y) {
                 p.focus_on(f);
-                self.prefs_apply(f, op);
+                if f == Field::DirPath {
+                    if let Some(at) = p.text_offset(f, x) {
+                        let text = &self.config.default_dir;
+                        line_edit::click_string(text, &mut self.dir_sel, at, shift, clicks >= 2);
+                    }
+                } else {
+                    self.prefs_apply(f, op);
+                }
             }
             return;
         }
@@ -4547,13 +4703,13 @@ impl App {
             return;
         }
         if let Some(p) = &mut self.image_page {
-            let action = p.click(x, y, clicks >= 2);
+            let action = p.click(x, y, shift, clicks >= 2);
             self.image_listing = p.listing;
             self.image_action(action);
             return;
         }
         // The Find panel stays open while clicking in the text.
-        if self.find_click(x, y, shift, f) {
+        if self.find_click(x, y, shift, clicks >= 2, f) {
             return;
         }
         if self.overlay != Overlay::None {

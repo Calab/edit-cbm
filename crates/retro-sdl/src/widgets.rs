@@ -36,6 +36,8 @@ pub struct Ui<'a, 'c, 't, F> {
     /// Buttons that sit in a row of the form (a line high), rather than at
     /// the bottom.
     pub in_row: fn(F) -> bool,
+    /// Where each text field's character boundaries fell, for clicks.
+    pub edges: Vec<(F, crate::line_edit::Edges)>,
 }
 
 impl<F: Copy + PartialEq> Ui<'_, '_, '_, F> {
@@ -187,25 +189,79 @@ impl<F: Copy + PartialEq> Ui<'_, '_, '_, F> {
         end
     }
 
-    pub fn text_field(&mut self, f: F, x: i32, y: i32, w: i32, text: &str) {
+    /// A text field with the cursor before character `cursor` and, if
+    /// `anchor` is another position, the text between them selected. The
+    /// text scrolls to keep the cursor in view.
+    #[allow(clippy::too_many_arguments)]
+    pub fn text_field(
+        &mut self,
+        f: F,
+        x: i32,
+        y: i32,
+        w: i32,
+        text: &str,
+        cursor: usize,
+        anchor: Option<usize>,
+    ) {
         let t = &THEME;
         let r = Rect::new(x, y, w.max(10) as u32, self.lh as u32);
         self.canvas.set_draw_color(Color::RGB(0xFF, 0xFF, 0xFF));
         let _ = self.canvas.fill_rect(r);
         self.canvas.set_draw_color(t.border);
         let _ = self.canvas.draw_rect(r);
-        // Show the end of a long path, which is the informative part.
-        let mut shown = text.to_string();
+        let chars: Vec<char> = text.chars().collect();
+        let cursor = cursor.min(chars.len());
         let room = w - self.pad * 2;
-        while !shown.is_empty() && self.font.measure(&shown) > room {
-            shown.remove(0);
+        let span = |font: &mut crate::ui_font::UiFont, a: usize, b: usize| -> i32 {
+            let s: String = chars[a..b].iter().collect();
+            font.measure(&s)
+        };
+        // Scroll the start off until the cursor is in view (with the
+        // cursor at the end, that shows the end of a long path, which is
+        // the informative part).
+        let mut skip = 0;
+        while skip < cursor && span(self.font, skip, cursor) > room {
+            skip += 1;
         }
-        let tw = self.font.draw(self.canvas, x + self.pad, y, &shown, t.text);
+        let shown: String = chars[skip..].iter().collect();
+        let ox = x + self.pad;
+        self.canvas.set_clip_rect(r);
+        let mut selected = None;
+        if let Some(a) = anchor.map(|a| a.min(chars.len())).filter(|&a| a != cursor) {
+            let (lo, hi) = (a.min(cursor).max(skip), a.max(cursor).max(skip));
+            let x0 = ox + span(self.font, skip, lo);
+            let x1 = ox + span(self.font, skip, hi);
+            selected = Some((x0 - ox, lo, hi));
+            self.canvas.set_draw_color(t.highlight);
+            let _ = self.canvas.fill_rect(Rect::new(
+                x0,
+                y + 1,
+                (x1 - x0).max(1) as u32,
+                (self.lh - 2) as u32,
+            ));
+        }
+        self.font.draw(self.canvas, ox, y, &shown, t.text);
+        if let Some((dx, lo, hi)) = selected {
+            let part: String = chars[lo..hi].iter().collect();
+            self.font
+                .draw(self.canvas, ox + dx, y, &part, t.highlight_text);
+        }
         if self.focus == f {
             self.canvas.set_draw_color(t.text);
-            let cx = x + self.pad + tw + 1;
+            let cx = ox + span(self.font, skip, cursor) + 1;
             let _ = self.canvas.draw_line((cx, y + 2), (cx, y + self.lh - 3));
         }
+        // Where a click would put the cursor.
+        let mut bounds = Vec::new();
+        for b in skip..=chars.len() {
+            let ex = ox + span(self.font, skip, b);
+            bounds.push((b, ex));
+            if ex > r.right() {
+                break;
+            }
+        }
+        self.edges.push((f, crate::line_edit::Edges::new(bounds)));
+        self.canvas.set_clip_rect(None);
         self.hits.push((r, f, Op::Focus));
         self.ring(f, x, y, x + w);
     }
