@@ -12,7 +12,7 @@ Steve has given).
 ## Status (2026-12-01)
 Version 1.2.0, released (Steve pushed tag `v1.2.0`; the workflow built
 and published all eight packages). All on `main`; nothing is pushed from
-here (Steve pushes). Tags `v*` build the release packages.
+here (push only after asking Steve). Tags `v*` build the release packages.
 - **Packaging (1.2.0):** each release has a `.deb` (`packaging/linux/
   build-deb.sh`), a Windows Inno Setup installer (`packaging/windows/
   edit-cbm.iss`) and a `.dmg` per Mac, beside the `.tar.gz` / `.zip`
@@ -88,14 +88,14 @@ here (Steve pushes). Tags `v*` build the release packages.
 - **Open items (2026-11-29):** releases are built by the workflow on `v*`
   tags Steve pushes; cbm-disk is pinned to its tag `v1.0.0` (commit
   e12b4fe). Check the Mac `Contents/Resources` and Linux
-  `install.sh` font paths on a real machine. Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
-  return), binary-file detection (left as is). Done 2026-11-29 (see git
+  `install.sh` font paths on a real machine. Dropped for good (Steve,
+  2026-11-30): Copy As standard Unicode, binary-file detection. Done 2026-11-29 (see git
   log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
   proportions (80-column half width, VIC-20 double), hex view Copy (the
   whole dump as PETSCII, one line a row).
 - Per-topic notes and decisions: `tmp/COLOURS.md`, `MULTISYSTEM.md`,
   `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`, `HEXVIEW.md`,
-  `PRINT.md`, `COPYAS.md`.
+  `PRINT.md`.
 
 ## Working with Steve
 - Steve Norton, the author: expert in the 8-bit machines, new to Rust;
@@ -103,8 +103,8 @@ here (Steve pushes). Tags `v*` build the release packages.
 - **Agree a plan before building anything new.** Write it in `tmp/`, ask,
   wait for answers. (Starting too soon once was a problem.)
 - Commit only when asked; end messages with the Co-Authored-By line given
-  in the session. **Never push**: Steve pushes himself. `gh` isn't
-  installed.
+  in the session. **Push only after asking Steve first** (since
+  2026-11-30; he used to push himself). `gh` isn't installed.
 - Files for Steve to review go in this project's `tmp/` (git-ignored),
   not the session scratchpad.
 - **Names:** "Edit CBM" wherever people read it; dashes, not
