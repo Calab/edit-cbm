@@ -13,6 +13,13 @@ Steve has given).
 Version 1.2.0, released (Steve pushed tag `v1.2.0`; the workflow built
 and published all eight packages). All on `main`; nothing is pushed from
 here (push only after asking Steve). Tags `v*` build the release packages.
+- **Image page:** Rename... (F2) and Delete... (Delete key) on both Open
+  and Save pages (locked files refused; Delete confirms, Cancel default,
+  warns if the open document came from the file); Save to Image with no
+  image shows the empty page (New Image reachable); New Image has
+  Choose Folder... and a File name box and writes the image directly
+  (refuses an existing file; no OS Save dialog). Plan:
+  `tmp/IMAGES-EDIT.md`.
 - **Packaging (1.2.0):** each release has a `.deb` (`packaging/linux/
   build-deb.sh`), a Windows Inno Setup installer (`packaging/windows/
   edit-cbm.iss`) and a `.dmg` per Mac, beside the `.tar.gz` / `.zip`

@@ -135,8 +135,16 @@ CBM DOS disks:
   directories.
 - A file opened from an image stays linked to it: Save writes it back,
   keeping its type. Save to Image chooses PRG, SEQ or USR.
+- Rename... (F2) and Delete... (the Delete key) change the selected file
+  or directory in the image. Delete always asks first (Cancel is the
+  default) and warns if the document you're editing came from that file;
+  locked files are refused, and a directory must be empty.
+- Save to Image with no image yet shows the page, so New Image can be
+  pressed without choosing an existing image first.
 - Create Directory makes a 1581 partition (3 tracks or more). New Image
-  makes a blank 1541, 1571 or 1581 disk with a name and ID.
+  makes a blank 1541, 1571 or 1581 disk with a name and ID, in the
+  folder (Choose Folder...) and file name you give; it never overwrites a
+  file.
 - An image file that's read-only on the PC is never changed. Don't save to
   an image mounted in an emulator: it keeps its own copy and can write it
   back over the editor's changes.

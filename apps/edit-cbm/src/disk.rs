@@ -312,6 +312,14 @@ impl DiskVolume for CbmVolume {
         self.0.make_dir(join(path), tracks).map_err(error)
     }
 
+    fn rename(&mut self, path: &[Vec<u8>], new_name: &[u8]) -> DiskResult<()> {
+        self.0.rename(join(path), new_name).map_err(error)
+    }
+
+    fn delete(&mut self, path: &[Vec<u8>]) -> DiskResult<()> {
+        self.0.delete(join(path)).map_err(error)
+    }
+
     fn check_name(&self, name: &[u8]) -> DiskResult<()> {
         self.0.check_name(name).map_err(error)
     }
@@ -434,5 +442,33 @@ mod tests {
         let vol = new_disk(1, b"X", b"");
         assert_eq!(vol.title(), Some(b"\"X\" 00".to_vec()));
         assert_eq!(vol.info(), "1328 blocks free, 1571 (D71)");
+    }
+
+    #[test]
+    fn rename_and_delete() {
+        let mut vol = new_disk(0, b"WORK", b"01");
+        vol.write(&p(&["OLD"]), b"AB", false, None, 1).unwrap();
+        vol.write(&p(&["OTHER"]), b"C", false, None, 1).unwrap();
+        let free = vol.info();
+        // Renamed in place; the old name is gone; a name in use is refused.
+        vol.rename(&p(&["OLD"]), b"NEW").unwrap();
+        assert_eq!(vol.read(&p(&["NEW"])).unwrap(), b"AB");
+        assert_eq!(
+            vol.read(&p(&["OLD"])).unwrap_err().kind,
+            DiskErrorKind::NotFound
+        );
+        let e = vol.rename(&p(&["NEW"]), b"OTHER").unwrap_err();
+        assert_eq!(e.kind, DiskErrorKind::AlreadyExists);
+        // Deleted: gone, and its blocks are free again.
+        vol.delete(&p(&["NEW"])).unwrap();
+        assert_eq!(vol.list(&[]).unwrap().len(), 1);
+        vol.delete(&p(&["OTHER"])).unwrap();
+        assert!(vol.list(&[]).unwrap().is_empty());
+        assert_eq!(vol.info(), "664 blocks free, 1541 (D64)");
+        assert_ne!(free, vol.info());
+        assert_eq!(
+            vol.delete(&p(&["NEW"])).unwrap_err().kind,
+            DiskErrorKind::NotFound
+        );
     }
 }

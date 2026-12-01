@@ -1,6 +1,8 @@
 //! The New Image pop-up on the Save to Image page: choose a file system,
 //! a disk size (or a custom one), the kind of image file and a volume
-//! name, then Create... asks where to save the blank image.
+//! name, then the folder and file name to save the blank image as.
+
+use std::path::{Path, PathBuf};
 
 use retro_core::disk::{DiskImages, DiskSize, NewDisk};
 use sdl2::keyboard::Keycode;
@@ -26,6 +28,10 @@ pub enum Field {
     Volume,
     /// The two-character disk ID (Commodore disks).
     VolumeId,
+    /// The Choose Folder... button.
+    Folder,
+    /// The image file's name (without its extension).
+    File,
     Create,
     Cancel,
 }
@@ -52,6 +58,8 @@ struct System {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     None,
+    /// Choose the folder to save in (the OS folder dialog).
+    ChooseFolder,
     Create,
     Cancel,
 }
@@ -69,6 +77,11 @@ pub struct NewImagePopup {
     container: usize,
     volume: Vec<u8>,
     volume_id: Vec<u8>,
+    /// The folder the image will be saved in, if one is known.
+    folder: Option<PathBuf>,
+    /// The file name typed, without the extension; until something is
+    /// typed, one made from the volume name.
+    file: Option<String>,
     /// What the volume name is called ("Disk name:").
     volume_label: &'static str,
     focus: Field,
@@ -114,6 +127,8 @@ impl NewImagePopup {
             container: 0,
             volume: Vec::new(),
             volume_id: Vec::new(),
+            folder: None,
+            file: None,
             volume_label: disks.volume_name_label(),
             focus: Field::System,
             error: None,
@@ -198,20 +213,58 @@ impl NewImagePopup {
         self.containers[self.container].0
     }
 
-    /// A name for the image file: the volume name, or NEWDISK.
-    pub fn file_name(&self) -> String {
+    /// The file name without its extension: what was typed, or the volume
+    /// name (or NEWDISK).
+    pub fn base_name(&self) -> String {
+        if let Some(f) = &self.file {
+            return f.clone();
+        }
         let base: String = self
             .volume
             .iter()
             .filter(|c| c.is_ascii_alphanumeric())
             .map(|&c| c as char)
             .collect();
-        let base = if base.is_empty() {
+        if base.is_empty() {
             "NEWDISK".into()
         } else {
             base
-        };
-        format!("{base}.{}", self.extension())
+        }
+    }
+
+    /// Save in `folder`.
+    pub fn set_folder(&mut self, folder: PathBuf) {
+        self.folder = Some(folder);
+        self.error = None;
+    }
+
+    /// Name the file `base` (without the extension).
+    pub fn set_base_name(&mut self, base: &str) {
+        self.file = Some(base.chars().filter(|&c| file_char(c)).collect());
+    }
+
+    pub fn folder(&self) -> Option<&Path> {
+        self.folder.as_deref()
+    }
+
+    /// The file to write: the folder and name chosen, with the extension.
+    /// `Err` says why it can't be (no folder, no name, or the file is
+    /// already there: an image is never overwritten).
+    pub fn target(&self) -> Result<PathBuf, String> {
+        let folder = self
+            .folder
+            .as_deref()
+            .filter(|f| f.is_dir())
+            .ok_or("Choose the folder to save the image in")?;
+        let base = self.base_name();
+        if base.trim().is_empty() {
+            return Err("Type a name for the image file".into());
+        }
+        let path = folder.join(format!("{base}.{}", self.extension()));
+        if path.exists() {
+            return Err("A file with that name is already in the folder".into());
+        }
+        Ok(path)
     }
 
     /// The controls in Tab order, for the choices made.
@@ -235,7 +288,7 @@ impl NewImagePopup {
         if self.sys().volume_id {
             v.push(Field::VolumeId);
         }
-        v.extend([Field::Create, Field::Cancel]);
+        v.extend([Field::Folder, Field::File, Field::Create, Field::Cancel]);
         v
     }
 
@@ -281,6 +334,15 @@ impl NewImagePopup {
                     }
                 }
             }
+            Field::File => {
+                let mut name = self.base_name();
+                for &c in codes {
+                    if file_char(c as char) && name.len() < FILE_MAX {
+                        name.push(c as char);
+                    }
+                }
+                self.file = Some(name);
+            }
             _ => return,
         }
         self.error = None;
@@ -297,13 +359,14 @@ impl NewImagePopup {
                 self.focus = order[(at as isize + step).rem_euclid(n) as usize];
             }
             Keycode::RETURN | Keycode::KP_ENTER => {
-                return if self.focus == Field::Cancel {
-                    Action::Cancel
-                } else {
-                    Action::Create
+                return match self.focus {
+                    Field::Cancel => Action::Cancel,
+                    Field::Folder => Action::ChooseFolder,
+                    _ => Action::Create,
                 };
             }
             Keycode::SPACE => match self.focus {
+                Field::Folder => return Action::ChooseFolder,
                 Field::Create => return Action::Create,
                 Field::Cancel => return Action::Cancel,
                 _ => {}
@@ -318,6 +381,11 @@ impl NewImagePopup {
                     }
                     Field::VolumeId => {
                         self.volume_id.pop();
+                    }
+                    Field::File => {
+                        let mut name = self.base_name();
+                        name.pop();
+                        self.file = Some(name);
                     }
                     _ => {}
                 }
@@ -359,6 +427,7 @@ impl NewImagePopup {
         match (f, op) {
             (Field::Create, _) => Action::Create,
             (Field::Cancel, _) => Action::Cancel,
+            (Field::Folder, _) => Action::ChooseFolder,
             (_, Op::Choose(i)) => {
                 self.choose(f, i);
                 Action::None
@@ -394,6 +463,8 @@ impl NewImagePopup {
             "Image type:",
             self.volume_label,
             "Disk ID:",
+            "Folder:",
+            "File name:",
         ];
         let label_w = labels.iter().map(|l| font.measure(l)).max().unwrap_or(0);
         let radio = |font: &mut UiFont, opts: &[&str]| -> i32 {
@@ -427,7 +498,8 @@ impl NewImagePopup {
             + i32::from(self.is_custom())
             + i32::from(!fixed)
             + i32::from(volume_name)
-            + i32::from(volume_id);
+            + i32::from(volume_id)
+            + 3;
         let notes = error_lines.len().max(1) as i32;
         let h = title_h + pad * 3 + rows * row + notes * lh + pad * 3 + button_h + pad * 3;
         let x0 = (width as i32 - w) / 2;
@@ -554,16 +626,42 @@ impl NewImagePopup {
                 id_glyphs = Some((gx, gy, self.volume_id.clone()));
                 y += row;
             }
+            // Folder: [Choose Folder...]
+            //         /the/folder/shown/in/full, or its end
+            ui.font.draw(ui.canvas, lx, text_y(y), "Folder:", t.text);
+            let cw = ui.font.measure("Choose Folder...") + pad * 4;
+            ui.button_w(Field::Folder, fx, y, cw, "Choose Folder...");
+            y += row;
+            let mut path = match &self.folder {
+                Some(f) => f.to_string_lossy().into_owned(),
+                None => "No folder chosen".into(),
+            };
+            let room = w - pad * 8;
+            while path.chars().count() > 1 && ui.font.measure(&path) > room {
+                path.remove(0);
+            }
+            let color = if self.folder.is_some() { t.text } else { t.dim };
+            ui.font.draw(ui.canvas, lx, text_y(y), &path, color);
+            y += row;
+            // File name: [GAMES        ] .D64
+            ui.font.draw(ui.canvas, lx, text_y(y), "File name:", t.text);
+            let ext = format!(".{}", self.extension());
+            let ew = ui.font.measure(&ext);
+            let fw = (ui.font.measure("0") * 24 + pad * 2).min(w - (fx - x0) - pad * 8 - ew);
+            ui.text_field(Field::File, fx, text_y(y), fw, &self.base_name());
+            ui.font
+                .draw(ui.canvas, fx + fw + pad * 2, text_y(y), &ext, t.dim);
+            y += row;
             for (i, line) in error_lines.iter().enumerate() {
                 ui.font
                     .draw(ui.canvas, lx, y + pad + i as i32 * lh, line, warning);
             }
 
-            // [Create...] [Cancel]
+            // [Create] [Cancel]
             let by = y0 + h - pad * 3 - button_h;
-            let bw = ui.font.measure("Create...").max(ui.font.measure("Cancel")) + pad * 6;
+            let bw = ui.font.measure("Create").max(ui.font.measure("Cancel")) + pad * 6;
             let mut bx = x0 + w - pad * 4;
-            for (f, label) in [(Field::Cancel, "Cancel"), (Field::Create, "Create...")] {
+            for (f, label) in [(Field::Cancel, "Cancel"), (Field::Create, "Create")] {
                 bx -= bw;
                 ui.button_w(f, bx, by, bw, label);
                 bx -= pad * 2;
@@ -586,6 +684,15 @@ impl NewImagePopup {
             grid.codes(0, 0, &codes, t.text);
         }
     }
+}
+
+/// The longest file name typed, without its extension.
+const FILE_MAX: usize = 40;
+
+/// Whether `c` can be typed in the image file's name: letters, digits,
+/// spaces and a few marks every file system takes.
+fn file_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_' | '(' | ')')
 }
 
 /// `text` in lines no wider than `w` pixels, broken between words.
