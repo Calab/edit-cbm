@@ -170,8 +170,8 @@ You can use other character sets instead:
   `~/Library/Application Support/edit-cbm` on a Mac.
 
 The program looks for the Pet Me fonts (`assets/fonts/Pet-Me`) beside itself, in a folder above it,
-in a Mac app's `Contents/Resources`, or (on Linux, after `install.sh`) in
-`~/.local/share/edit-cbm`.
+in a Mac app's `Contents/Resources`, or (on Linux) in `~/.local/share/edit-cbm`
+(after `install.sh`) or `/usr/share/edit-cbm` (the `.deb`).
 
 ## Installing
 
@@ -179,16 +179,37 @@ Download the package for your computer from the
 [Releases](https://github.com/Calab/edit-cbm/releases) page (or a build
 from the Actions page):
 
-- **Windows**: unzip it anywhere and run `edit-cbm.exe`. The program isn't
-  signed, so the first time Windows SmartScreen may say it "protected your
-  PC": choose *More info*, then *Run anyway*.
-- **macOS**: unzip it and drag *Edit CBM* to Applications. The app isn't
-  notarized by Apple, so the first time macOS refuses to open it: open
-  *System Settings > Privacy & Security*, scroll down and click *Open
-  Anyway* (on older macOS, right-click the app and choose *Open*).
-- **Linux**: unpack it and run `./install.sh` in its folder. That puts the
-  program in `~/.local/bin` and adds *Edit CBM* to your applications menu
-  with its icon. Or just run `./edit-cbm` from the folder.
+| Package                                          | For                                                    |
+|--------------------------------------------------|--------------------------------------------------------|
+| `edit-cbm-1.1.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
+| `edit-cbm-1.1.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
+| `edit-cbm-1.1.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
+| `edit-cbm-1.1.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
+| `edit-cbm-1.1.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
+| `edit-cbm-1.1.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
+
+(The Mac `.zip` packages are there too, for anyone who prefers them.)
+
+- **Windows**: run the setup program and follow the steps. It adds *Edit
+  CBM* to the Start menu (and, if you ask, the desktop), and can be
+  removed in Settings > Apps. Or unzip the `.zip` anywhere and run
+  `edit-cbm.exe`. The program isn't signed, so the first time Windows
+  SmartScreen may say it "protected your PC": choose *More info*, then
+  *Run anyway*.
+- **macOS**: open the `.dmg` and drag *Edit CBM* to Applications. The app
+  isn't notarized by Apple, so the first time macOS refuses to open it:
+  open *System Settings > Privacy & Security*, scroll down and click
+  *Open Anyway* (on older macOS, right-click the app and choose *Open*).
+- **Linux, `.deb`**: double-click it, or run
+  `sudo apt install ./edit-cbm-1.1.0-linux-x86_64.deb`. *Edit CBM*
+  appears in the applications menu; `sudo apt remove edit-cbm` removes it.
+- **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
+  That puts the program in `~/.local/bin` and adds *Edit CBM* to your
+  applications menu with its icon. Or just run `./edit-cbm` from the
+  folder.
+
+There is no Snap package: Snaps can't reach network drives or folders
+outside your home folder, which Commodore files often live on.
 
 ## Usage
 
@@ -242,7 +263,7 @@ choose a file" in the Run and Debug view.
 | `apps/edit-cbm` | The program, and its disk images (through the cbm-disk library) |
 | `tools/fontgen` | Makes the icons (and converts pixel fonts to character sets) |
 | `assets/` | The interface font, the Pet Me fonts and program icons |
-| `packaging/` | Release extras: Linux menu entry and installer, macOS app details |
+| `packaging/` | Release extras: Linux menu entry, .deb and installer, Windows Inno Setup script, macOS app details |
 | `samples/` | Sample files |
 
 `retro-core` and `retro-sdl` began as Edit Atari's and are maintained
