@@ -9,10 +9,21 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 `tmp/PLAN.md` and `tmp/SYSTEMS.md` (the agreed plan and every answer
 Steve has given).
 
-## Status (2026-11-29)
-Version 1.2.0. All on `main`; nothing is pushed from here (Steve
-pushes). Steve pushed `v1.0.0` (2026-11-29); `v1.1.0` is out; `v1.2.0` (GitHub Releases menu item, .deb / Inno Setup / .dmg installers) is next. Tags build the
-release packages.
+## Status (2026-12-01)
+Version 1.2.0, released (Steve pushed tag `v1.2.0`; the workflow built
+and published all eight packages). All on `main`; nothing is pushed from
+here (Steve pushes). Tags `v*` build the release packages.
+- **Packaging (1.2.0):** each release has a `.deb` (`packaging/linux/
+  build-deb.sh`), a Windows Inno Setup installer (`packaging/windows/
+  edit-cbm.iss`) and a `.dmg` per Mac, beside the `.tar.gz` / `.zip`
+  archives. The .deb puts the Pet Me fonts in `/usr/share/edit-cbm/assets/
+  fonts/Pet-Me` (`find_dir` in `main.rs` looks there); they are not
+  installed as system fonts. No Snap: its sandbox blocks network drives.
+  The Inno Setup `AppId` GUID must never change. When bumping the
+  version, also change the README package table and the example in the
+  `.iss` header. Help > GitHub Releases opens `<repository>/releases`
+  (`AppSpec.repository`, from `Cargo.toml`). The .deb was tested on Linux;
+  the Windows installer and .dmg built in the workflow only.
 - **Systems:** C64, VIC-20, PET / PET 8032 and C128 (40 and 80 columns),
   each window one system and switchable (System menu, settings kept per
   system; a program stays a program when switching). VIC-20 pixels are
@@ -76,8 +87,8 @@ release packages.
   on**; it shares the code.
 - **Open items (2026-11-29):** releases are built by the workflow on `v*`
   tags Steve pushes; cbm-disk is pinned to its tag `v1.0.0` (commit
-  e12b4fe). Check the first release's Mac `Contents/Resources` and Linux
-  `install.sh` font paths. Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
+  e12b4fe). Check the Mac `Contents/Resources` and Linux
+  `install.sh` font paths on a real machine. Parked: Copy As standard Unicode (`tmp/COPYAS.md`, little
   return), binary-file detection (left as is). Done 2026-11-29 (see git
   log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
   proportions (80-column half width, VIC-20 double), hex view Copy (the
