@@ -195,7 +195,6 @@ from the Actions page):
 | `edit-cbm-1.2.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
 | `edit-cbm-1.2.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
 | `edit-cbm-1.2.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
-| `edit-cbm-1.2.0-linux-x86_64.flatpak`            | Any 64-bit Linux with Flatpak: sandboxed install       |
 
 (The Mac `.zip` packages are there too, for anyone who prefers them.)
 
@@ -212,12 +211,6 @@ from the Actions page):
 - **Linux, `.deb`**: double-click it, or run
   `sudo apt install ./edit-cbm-1.2.0-linux-x86_64.deb`. *Edit CBM*
   appears in the applications menu; `sudo apt remove edit-cbm` removes it.
-- **Linux, Flatpak**: run `flatpak install edit-cbm-1.2.0-linux-x86_64.flatpak`,
-  then start *Edit CBM* from the applications menu (or
-  `flatpak run io.github.Calab.EditCBM`). Besides the file chooser, which
-  reaches any file, it can see your home folder, removable media
-  (`/media`, `/run/media`, `/mnt`) and network shares mounted by the
-  desktop (GVFS).
 - **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
   That puts the program in `~/.local/bin` and adds *Edit CBM* to your
   applications menu with its icon. Or just run `./edit-cbm` from the

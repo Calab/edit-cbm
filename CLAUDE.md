@@ -13,19 +13,12 @@ Steve has given).
 Version 1.2.0, released (Steve pushed tag `v1.2.0`; the workflow built
 and published all eight packages). All on `main`; nothing is pushed from
 here (push only after asking Steve). Tags `v*` build the release packages.
-- **Flatpak (2026-12-01, committed; not yet released):** app ID
-  `io.github.Calab.EditCBM` (Atari: `io.github.Calab.EditAtari`; Flathub
-  verifies `io.github.*` through GitHub), runtime 25.08, x86_64 only.
-  `packaging/flatpak/` has the manifest (builds from source, offline),
-  desktop file and AppStream metainfo (screenshots in `assets/screenshots`,
-  linked from `main`); `cargo-sources.json` is generated from `Cargo.lock`
-  (git-ignored). Permissions: `home`, `/media`, `/run/media`, `/mnt`,
-  `xdg-run/gvfs`, `xdg-run/gvfsd` (file dialogs use the portal, so no
-  `host`). The workflow's `flatpak` job builds the bundle for Releases. On
-  each release also update the `<release>` in the metainfo. Flathub: its own
-  repo `flathub/io.github.Calab.EditCBM` by pull request (Steve opens it; I
-  only after asking); it pins a tag, so each release needs a bump there.
-  Plan and decisions: `tmp/FLATPAK.md`.
+- **No Snap, no Flatpak / Flathub (Steve, 2026-12-01):** Flathub's
+  generative-AI policy forbids "AI-generated or AI-assisted" manifests and
+  wants AI-built code disclosed, and Steve will not use platforms that
+  reject AI-assisted work. Releases are on GitHub only (archives plus
+  installers). Don't propose store packaging again. (A Flatpak was built
+  and tested, then removed; `tmp/FLATPAK.md` is the history.)
 - **Samples:** `samples/` holds only our own files, all shipped in every
   package (the .deb in `/usr/share/edit-cbm/samples`, found with
   `find_dir`); Help > Copy Samples... copies them to a folder the user
