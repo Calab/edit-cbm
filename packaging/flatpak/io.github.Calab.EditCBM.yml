@@ -1,0 +1,50 @@
+# Flatpak manifest, built from source (what Flathub needs). Build locally:
+#   python3 flatpak-cargo-generator.py ../../Cargo.lock -o cargo-sources.json
+#   flatpak-builder --user --install --force-clean build-dir io.github.Calab.EditCBM.yml
+app-id: io.github.Calab.EditCBM
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: edit-cbm
+finish-args:
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  # Files are chosen through the desktop's file portal, which reaches
+  # anywhere. The home folder, removable media and network shares (mounted
+  # by the desktop through GVFS) are open directly, so remembered folders
+  # and drops work there.
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+  - --filesystem=xdg-run/gvfs
+  - --filesystem=xdg-run/gvfsd
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/edit-cbm/cargo
+modules:
+  - name: edit-cbm
+    buildsystem: simple
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --verbose
+      - cargo --offline build --release --verbose -p edit-cbm
+      - install -Dm755 target/release/edit-cbm /app/bin/edit-cbm
+      - install -Dm644 packaging/flatpak/io.github.Calab.EditCBM.desktop /app/share/applications/io.github.Calab.EditCBM.desktop
+      - install -Dm644 packaging/flatpak/io.github.Calab.EditCBM.metainfo.xml /app/share/metainfo/io.github.Calab.EditCBM.metainfo.xml
+      - |
+        for s in 16 32 48 64 128 256 512; do
+          install -Dm644 assets/icons/edit-cbm-$s.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.Calab.EditCBM.png
+        done
+      - mkdir -p /app/share/edit-cbm/assets/fonts && cp -r assets/fonts/Pet-Me /app/share/edit-cbm/assets/fonts/
+      - mkdir -p /app/share/edit-cbm/samples && cp samples/* /app/share/edit-cbm/samples/
+      - install -Dm644 LICENSE /app/share/licenses/io.github.Calab.EditCBM/LICENSE
+      - install -Dm644 assets/fonts/Pet-Me/FreeLicense.txt /app/share/licenses/io.github.Calab.EditCBM/PetMe-FreeLicense.txt
+    sources:
+      - type: dir
+        path: ../..
+        skip: [target, .git, tmp, private, packaging/flatpak/.flatpak-builder]
+      - cargo-sources.json

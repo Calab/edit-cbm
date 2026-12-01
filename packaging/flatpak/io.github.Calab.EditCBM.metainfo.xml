@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Calab.EditCBM</id>
+  <name>Edit CBM</name>
+  <summary>Text and BASIC editor for Commodore computer files</summary>
+  <developer id="io.github.calab">
+    <name>Steve Norton</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Edit CBM edits Commodore text and tokenized BASIC programs for the
+    C64, C128, VIC-20 and PET, with the real machines' keyboards and
+    character sets. It also reads and writes files inside D64, D71 and D81
+    disk images.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Calab.EditCBM.desktop</launchable>
+  <url type="homepage">https://github.com/Calab/edit-cbm</url>
+  <url type="bugtracker">https://github.com/Calab/edit-cbm/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The built-in introduction on the C64, drawn in its own character set</caption>
+      <image type="source" width="788" height="544">https://raw.githubusercontent.com/Calab/edit-cbm/main/assets/screenshots/C64.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The same text on the C128 in 80 columns</caption>
+      <image type="source" width="788" height="544">https://raw.githubusercontent.com/Calab/edit-cbm/main/assets/screenshots/C128-80.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>And on the PET, in green on black</caption>
+      <image type="source" width="788" height="544">https://raw.githubusercontent.com/Calab/edit-cbm/main/assets/screenshots/PET-40.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Show Codes reveals the control characters, which can be highlighted</caption>
+      <image type="source" width="788" height="544">https://raw.githubusercontent.com/Calab/edit-cbm/main/assets/screenshots/C64-control-codes.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <provides><binary>edit-cbm</binary></provides>
+  <releases>
+    <release version="1.2.0" date="2026-12-01"/>
+  </releases>
+</component>

@@ -16,3 +16,4 @@ notes.txt
 /samples/C128/
 /samples/PET/
 /samples/VIC-20/
+/packaging/flatpak/cargo-sources.json

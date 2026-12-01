@@ -448,7 +448,8 @@ fn licensing() -> String {
 /// A folder beside the program, or in a folder above it (the workspace,
 /// for `target/debug/edit-cbm`), or in the Mac app's `Resources`, or where
 /// the Linux installer puts the program's data (`~/.local/share/edit-cbm`),
-/// or where the .deb puts it (`/usr/share/edit-cbm`).
+/// or where the .deb puts it (`/usr/share/edit-cbm`), or the Flatpak
+/// (`/app/share/edit-cbm`).
 fn find_dir(name: &Path) -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let data = std::env::var_os("XDG_DATA_HOME")
@@ -462,6 +463,7 @@ fn find_dir(name: &Path) -> Option<PathBuf> {
         .flat_map(|d| [d.join(name), d.join("Resources").join(name)])
         .chain(data)
         .chain(Some(Path::new("/usr/share/edit-cbm").join(name)))
+        .chain(Some(Path::new("/app/share/edit-cbm").join(name)))
         .find(|d| d.is_dir())
 }
 
