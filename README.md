@@ -39,11 +39,11 @@ from the Actions page):
 | `edit-cbm-1.3.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
 | `edit-cbm-1.3.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
 | `edit-cbm-1.3.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
+| `edit-cbm-1.3.0-macos-apple-silicon.zip`         | Macs with M1 or later chips: unzip and run            |
 | `edit-cbm-1.3.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
+| `edit-cbm-1.3.0-macos-intel.zip`                 | Older Macs with Intel processors: unzip and run        |
 | `edit-cbm-1.3.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
 | `edit-cbm-1.3.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
-
-(The Mac `.zip` packages are there too, for anyone who prefers them.)
 
 - **Windows**: run the setup program and follow the steps. It adds *Edit
   CBM* to the Start menu (and, if you ask, the desktop), and can be
@@ -57,6 +57,8 @@ from the Actions page):
   isn't notarized by Apple, so the first time macOS refuses to open it:
   open *System Settings > Privacy & Security*, scroll down and click
   *Open Anyway* (on older macOS, right-click the app and choose *Open*).
+  Or unzip the `.zip` for your Mac anywhere and run *Edit CBM* from the
+  folder; nothing is installed, and the same first-time steps apply.
 - **Linux, `.deb`**: double-click it, or run
   `sudo apt install ./edit-cbm-1.3.0-linux-x86_64.deb`. *Edit CBM*
   appears in the applications menu; `sudo apt remove edit-cbm` removes it.
