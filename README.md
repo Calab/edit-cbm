@@ -9,14 +9,79 @@ and D81 disk images.
 It is built from [Edit Atari](https://github.com/Calab/edit_atari), and works
 the same way wherever the machines allow.
 
-> [!WARNING]
-> **Use at your own risk. There is no warranty.** You are responsible for
-> your own files: **keep backups**. The authors are **not responsible for
-> lost or damaged files, disk images or data** (see `LICENSE`, sections
-> 15 and 16).
-
 Characters are drawn from the Pet Me fonts (see
 [Character sets](#character-sets)).
+
+<p align="center"><img src="assets/screenshots/C64.png" width="560" alt="Edit CBM showing its introduction on the C64"></p>
+
+<details>
+<summary>More screenshots</summary>
+
+The same text on the C128 in 80 columns, and on the PET:
+
+<p><img src="assets/screenshots/C128-80.png" width="560" alt="The introduction on the C128, 80 columns"></p>
+<p><img src="assets/screenshots/PET-40.png" width="560" alt="The introduction on the PET, green on black"></p>
+
+Show Codes reveals the control characters, and they can be highlighted:
+
+<p><img src="assets/screenshots/C64-control-codes.png" width="560" alt="The C64 introduction with its control codes shown and highlighted"></p>
+
+</details>
+
+## Installing
+
+Download the package for your computer from the
+[Releases](https://github.com/Calab/edit-cbm/releases) page (or a build
+from the Actions page):
+
+| Package                                          | For                                                    |
+|--------------------------------------------------|--------------------------------------------------------|
+| `edit-cbm-1.3.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
+| `edit-cbm-1.3.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
+| `edit-cbm-1.3.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
+| `edit-cbm-1.3.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
+| `edit-cbm-1.3.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
+| `edit-cbm-1.3.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
+
+(The Mac `.zip` packages are there too, for anyone who prefers them.)
+
+- **Windows**: run the setup program and follow the steps. It adds *Edit
+  CBM* to the Start menu (and, if you ask, the desktop), and can be
+  removed in Settings > Apps. Or unzip the `.zip` anywhere and run
+  `edit-cbm.exe`. The program isn't signed, so Windows treats the
+  download as untrusted and may refuse to run it. Right-click the setup
+  program (or, from the `.zip`, `edit-cbm.exe` once unzipped), choose
+  *Properties*, tick *Unblock* at the bottom of the General tab and click
+  *OK*; then run it.
+- **macOS**: open the `.dmg` and drag *Edit CBM* to Applications. The app
+  isn't notarized by Apple, so the first time macOS refuses to open it:
+  open *System Settings > Privacy & Security*, scroll down and click
+  *Open Anyway* (on older macOS, right-click the app and choose *Open*).
+- **Linux, `.deb`**: double-click it, or run
+  `sudo apt install ./edit-cbm-1.3.0-linux-x86_64.deb`. *Edit CBM*
+  appears in the applications menu; `sudo apt remove edit-cbm` removes it.
+- **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
+  That puts the program in `~/.local/bin` and adds *Edit CBM* to your
+  applications menu with its icon. Or just run `./edit-cbm` from the
+  folder.
+
+**Sample files** come with every package. Help > Copy Samples... copies
+them into an *Edit CBM Samples* folder inside the folder you choose
+(where the program is installed may be read-only), asking before it
+replaces a file that differs.
+
+There is no Snap package: Snaps can't reach network drives or folders
+outside your home folder, which Commodore files often live on.
+
+## Usage
+
+```
+edit-cbm FILE.PRG
+```
+
+If the file doesn't exist it is created when you save (Ctrl+S), as a
+program if its name ends in `.PRG`. You can also start the editor without
+a file and use File > Open.
 
 ## Features
 
@@ -181,59 +246,6 @@ The program looks for the Pet Me fonts (`assets/fonts/Pet-Me`) beside itself, in
 in a Mac app's `Contents/Resources`, or (on Linux) in `~/.local/share/edit-cbm`
 (after `install.sh`) or `/usr/share/edit-cbm` (the `.deb`).
 
-## Installing
-
-Download the package for your computer from the
-[Releases](https://github.com/Calab/edit-cbm/releases) page (or a build
-from the Actions page):
-
-| Package                                          | For                                                    |
-|--------------------------------------------------|--------------------------------------------------------|
-| `edit-cbm-1.2.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
-| `edit-cbm-1.2.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
-| `edit-cbm-1.2.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
-| `edit-cbm-1.2.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
-| `edit-cbm-1.2.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
-| `edit-cbm-1.2.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
-
-(The Mac `.zip` packages are there too, for anyone who prefers them.)
-
-- **Windows**: run the setup program and follow the steps. It adds *Edit
-  CBM* to the Start menu (and, if you ask, the desktop), and can be
-  removed in Settings > Apps. Or unzip the `.zip` anywhere and run
-  `edit-cbm.exe`. The program isn't signed, so the first time Windows
-  SmartScreen may say it "protected your PC": choose *More info*, then
-  *Run anyway*.
-- **macOS**: open the `.dmg` and drag *Edit CBM* to Applications. The app
-  isn't notarized by Apple, so the first time macOS refuses to open it:
-  open *System Settings > Privacy & Security*, scroll down and click
-  *Open Anyway* (on older macOS, right-click the app and choose *Open*).
-- **Linux, `.deb`**: double-click it, or run
-  `sudo apt install ./edit-cbm-1.2.0-linux-x86_64.deb`. *Edit CBM*
-  appears in the applications menu; `sudo apt remove edit-cbm` removes it.
-- **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
-  That puts the program in `~/.local/bin` and adds *Edit CBM* to your
-  applications menu with its icon. Or just run `./edit-cbm` from the
-  folder.
-
-**Sample files** come with every package. Help > Copy Samples... copies
-them into an *Edit CBM Samples* folder inside the folder you choose
-(where the program is installed may be read-only), asking before it
-replaces a file that differs.
-
-There is no Snap package: Snaps can't reach network drives or folders
-outside your home folder, which Commodore files often live on.
-
-## Usage
-
-```
-edit-cbm FILE.PRG
-```
-
-If the file doesn't exist it is created when you save (Ctrl+S), as a
-program if its name ends in `.PRG`. You can also start the editor without
-a file and use File > Open.
-
 ## Building
 
 Install Rust from <https://rustup.rs> and CMake, then:
@@ -287,7 +299,7 @@ into VICE and saved there: the `.txt` beside each is the keys typed.
 
 - The editor's source code is licensed under the GNU General Public License,
   version 3 or later (see `LICENSE`). It comes with no warranty: see the
-  warning at the top of this file.
+  warning below.
 - The menus and status bar use the system's interface font. When it can't
   be found, the built-in Noto Sans (© Google, SIL Open Font License 1.1, see
   `assets/fonts/ui/OFL.txt`) is used instead.
@@ -296,3 +308,21 @@ into VICE and saved there: the `.txt` beside each is the keys typed.
   `apps/edit-cbm/THIRD_PARTY.txt`. Regenerate it with `tools/third_party.sh`
   after changing dependencies.
 - All of these are shown in the editor under Help > Licensing.
+
+## Warning
+
+> [!WARNING]
+> **Use at your own risk. There is no warranty.** You are responsible for
+> your own files: **keep backups**. The authors are **not responsible for
+> lost or damaged files, disk images or data** (see `LICENSE`, sections
+> 15 and 16).
+
+## Developed with AI
+
+Edit CBM was developed with the help of AI. Much of its code, tests and
+documentation was written by Claude (Anthropic's AI, used through Claude
+Code) working with the author, Steve Norton, who set the goals, decided how
+the program should behave, and tested it. The BASIC tokenizers and the
+keyboard tables were checked against VICE and the machines' own ROMs. Each
+commit that involved Claude says so in its message. As with any software,
+read the licence and keep backups.
