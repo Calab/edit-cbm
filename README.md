@@ -216,6 +216,11 @@ from the Actions page):
   applications menu with its icon. Or just run `./edit-cbm` from the
   folder.
 
+**Sample files** come with every package. Help > Copy Samples... copies
+them into an *Edit CBM Samples* folder inside the folder you choose
+(where the program is installed may be read-only), asking before it
+replaces a file that differs.
+
 There is no Snap package: Snaps can't reach network drives or folders
 outside your home folder, which Commodore files often live on.
 
@@ -258,7 +263,7 @@ cargo run -p fontgen -- icon c64.bin 01 2E2C9B 706DEB assets/icons/edit-cbm
 
 Open the folder in VS Code and install the recommended extensions when
 prompted (rust-analyzer, CodeLLDB, Even Better TOML). Then press **F5** to
-build and run the editor on `samples/SAMPLE.SEQ`, or pick "Edit CBM:
+build and run the editor on `samples/Introduction-C64.SEQ`, or pick "Edit CBM:
 choose a file" in the Run and Debug view.
 
 ## Project layout
@@ -272,7 +277,7 @@ choose a file" in the Run and Debug view.
 | `tools/fontgen` | Makes the icons (and converts pixel fonts to character sets) |
 | `assets/` | The interface font, the Pet Me fonts and program icons |
 | `packaging/` | Release extras: Linux menu entry, .deb and installer, Windows Inno Setup script, macOS app details |
-| `samples/` | Sample files |
+| `samples/` | Sample files, shipped in every package (Help > Copy Samples) |
 
 `retro-core` and `retro-sdl` began as Edit Atari's and are maintained
 separately here. The test programs in `crates/cbm/tests/data` were typed

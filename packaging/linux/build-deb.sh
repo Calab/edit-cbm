@@ -25,6 +25,11 @@ install -D -m 644 LICENSE "$doc/copyright"
 install -m 644 README.md apps/edit-cbm/THIRD_PARTY.txt "$doc/"
 install -m 644 assets/fonts/ui/OFL.txt "$doc/Noto Sans OFL.txt"
 install -m 644 assets/fonts/Pet-Me/FreeLicense.txt "$doc/Pet Me FreeLicense.txt"
+# Example files (Help > Copy Samples copies them somewhere the user can
+# reach; the program looks in /usr/share/edit-cbm/samples).
+for f in samples/*; do
+    install -D -m 644 "$f" "$root/usr/share/edit-cbm/samples/$(basename "$f")"
+done
 
 size=$(du -sk "$root" | cut -f1)
 mkdir "$root/DEBIAN"

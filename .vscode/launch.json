@@ -11,7 +11,7 @@
                 "args": ["build", "-p", "edit-cbm", "--bin=edit-cbm"],
                 "filter": { "name": "edit-cbm", "kind": "bin" }
             },
-            "args": ["${workspaceFolder}/samples/SAMPLE.SEQ"],
+            "args": ["${workspaceFolder}/samples/Introduction-C64.SEQ"],
             "cwd": "${workspaceFolder}"
         },
         {
@@ -41,7 +41,7 @@
             "id": "fileToEdit",
             "type": "promptString",
             "description": "File to open (a new file is created when you save)",
-            "default": "${workspaceFolder}/samples/SAMPLE.SEQ"
+            "default": "${workspaceFolder}/samples/Introduction-C64.SEQ"
         }
     ]
 }

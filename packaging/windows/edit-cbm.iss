@@ -1,6 +1,6 @@
 ; Inno Setup script for the Windows installer. The workflow runs:
 ;   iscc /DAppVersion=1.2.0 /DStageDir=<folder> /DAppURL=<url> edit-cbm.iss
-; StageDir holds edit-cbm.exe, the documents, the fonts folder and
+; StageDir holds edit-cbm.exe, the documents, the fonts and samples folders and
 ; assets\fonts\Pet-Me (the same layout as the .zip package).
 
 #ifndef AppVersion
@@ -54,9 +54,12 @@ Source: "{#StageDir}\THIRD_PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
 ; (the program looks in assets\fonts\Pet-Me beside itself).
 Source: "{#StageDir}\fonts\*"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs
 Source: "{#StageDir}\assets\*"; DestDir: "{app}\assets"; Flags: ignoreversion recursesubdirs
+; Example files for the user to open.
+Source: "{#StageDir}\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{autoprograms}\Edit CBM"; Filename: "{app}\edit-cbm.exe"
+Name: "{autoprograms}\Edit CBM Samples"; Filename: "{app}\samples"
 Name: "{autodesktop}\Edit CBM"; Filename: "{app}\edit-cbm.exe"; Tasks: desktopicon
 
 [Run]

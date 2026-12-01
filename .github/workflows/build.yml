@@ -78,6 +78,8 @@ jobs:
           cp assets/fonts/Pet-Me/FreeLicense.txt "$dir/fonts/Pet Me FreeLicense.txt"
           mkdir -p "$dir/assets/fonts"
           cp -r assets/fonts/Pet-Me "$dir/assets/fonts/"
+          # Example files, for the user to open.
+          cp -r samples "$dir/"
           case "${{ runner.os }}" in
             Linux)
               cp target/release/edit-cbm "$dir/"
@@ -112,6 +114,7 @@ jobs:
               cp assets/icons/edit-cbm.icns "$app/Resources/"
               mkdir -p "$app/Resources/assets/fonts"
               cp -r assets/fonts/Pet-Me "$app/Resources/assets/fonts/"
+              cp -r samples "$app/Resources/"
               rm -rf "$dir/assets"
               sed -e "s/MACOS_MIN/$MACOSX_DEPLOYMENT_TARGET/g" -e "s/VERSION/$version/g" \
                 packaging/macos/Info.plist > "$app/Info.plist"
@@ -121,9 +124,9 @@ jobs:
               ditto -c -k --keepParent "$dir" "$dir.zip"
               echo "PACKAGE=$dir.zip" >> "$GITHUB_ENV"
               # Disk image: the app, a shortcut to Applications to drag it
-              # onto, and the fonts folder.
+              # onto, the samples and the fonts folder.
               dmg=$(mktemp -d)
-              cp -R "$dir/Edit CBM.app" "$dir/fonts" "$dir/LICENSE" "$dmg/"
+              cp -R "$dir/Edit CBM.app" "$dir/fonts" "$dir/samples" "$dir/LICENSE" "$dmg/"
               ln -s /Applications "$dmg/Applications"
               hdiutil create -volname "Edit CBM" -srcfolder "$dmg" \
                 -ov -format UDZO "$dir.dmg"

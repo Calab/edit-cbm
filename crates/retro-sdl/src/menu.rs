@@ -54,6 +54,8 @@ pub enum Command {
     ToggleCharset,
     KeyHelp,
     Introduction,
+    /// Copy the sample files to a folder the user picks.
+    CopySamples,
     FileTypes,
     Licensing,
     /// Open the program's releases page on GitHub in the browser.
@@ -203,6 +205,7 @@ pub fn menus(
             items: vec![
                 item("&Keyboard Help", "F1", KeyHelp),
                 item("&Introduction", "", Introduction),
+                item("Copy &Samples...", "", CopySamples),
                 item("&File Types", "", FileTypes),
                 SEP,
                 item("&Licensing", "", Licensing),

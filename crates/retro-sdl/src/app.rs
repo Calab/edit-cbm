@@ -86,6 +86,16 @@ enum FileJobKind {
     ChooseImage,
     /// The folder a new, blank disk image is saved in.
     NewImageFolder,
+    /// The folder Help > Copy Samples puts the samples in.
+    SamplesFolder,
+}
+
+/// Help > Copy Samples: the files to copy once the user has said what to
+/// do about the ones that differ.
+struct SamplesCopy {
+    folder: PathBuf,
+    missing: Vec<(PathBuf, PathBuf)>,
+    differ: Vec<(PathBuf, PathBuf)>,
 }
 
 /// The forms File > Export writes.
@@ -204,6 +214,8 @@ pub struct App {
     line_text: String,
     /// Lines in capitals, waiting for an answer in the Import dialog.
     pending_case: Option<Vec<Vec<u8>>>,
+    /// Help > Copy Samples, waiting for "Replace samples?".
+    pending_samples: Option<SamplesCopy>,
     /// The format the document was read in (see `retro_core::format`).
     pub format: &'static dyn FileFormat,
     /// A save waiting for an answer in a dialog.
@@ -316,6 +328,7 @@ impl App {
             source: None,
             import_name: None,
             pending_case: None,
+            pending_samples: None,
             dropped: None,
             config_initial,
             opened: Vec::new(),
@@ -597,6 +610,82 @@ impl App {
         self.source = None;
         self.message = None;
         self.import_name = Some(with_extension_like("INTRODUCTION", text.extension()));
+    }
+
+    /// Help > Copy Samples: the samples go in a folder named for the
+    /// program inside the one chosen. Files already there are left alone
+    /// if they're the same; if any differ, ask before replacing them.
+    fn copy_samples(&mut self, parent: &Path) {
+        let Some(from) = self.spec.samples.clone() else {
+            return;
+        };
+        let name = format!("{} Samples", self.spec.title);
+        let folder = parent.join(&name);
+        let mut files: Vec<PathBuf> = match std::fs::read_dir(&from) {
+            Ok(list) => list
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file())
+                .collect(),
+            Err(e) => {
+                self.dialog = Some(Dialog::notice(
+                    "Samples",
+                    &format!("Can't read the samples: {e}"),
+                ));
+                return;
+            }
+        };
+        files.sort();
+        let mut copy = SamplesCopy {
+            folder: folder.clone(),
+            missing: Vec::new(),
+            differ: Vec::new(),
+        };
+        for src in files {
+            let Some(file) = src.file_name() else {
+                continue;
+            };
+            let to = folder.join(file);
+            match std::fs::read(&to) {
+                Err(_) => copy.missing.push((src, to)),
+                Ok(have) if std::fs::read(&src).is_ok_and(|s| s == have) => {}
+                Ok(_) => copy.differ.push((src, to)),
+            }
+        }
+        if copy.differ.is_empty() {
+            self.finish_copy_samples(copy);
+            return;
+        }
+        let names: Vec<String> = copy
+            .differ
+            .iter()
+            .filter_map(|(_, to)| to.file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .collect();
+        self.dialog = Some(Dialog::replace_samples(&name, &names));
+        self.pending_samples = Some(copy);
+    }
+
+    /// Test hook: Help > Copy Samples into `parent`.
+    pub fn test_copy_samples(&mut self, parent: &Path) {
+        self.copy_samples(parent);
+    }
+
+    /// Copy the files `copy` lists (the missing ones, and those to be
+    /// replaced), and say what was done.
+    fn finish_copy_samples(&mut self, copy: SamplesCopy) {
+        let place = copy.folder.display().to_string();
+        let done = std::fs::create_dir_all(&copy.folder).and_then(|()| {
+            copy.missing
+                .iter()
+                .try_for_each(|(from, to)| std::fs::copy(from, to).map(|_| ()))
+        });
+        let text = match done {
+            Err(e) => format!("Can't copy the samples to {place}: {e}"),
+            Ok(()) if copy.missing.is_empty() => format!("The samples are already in {place}."),
+            Ok(()) => format!("Copied {} files to {place}.", copy.missing.len()),
+        };
+        self.dialog = Some(Dialog::notice("Samples", &text));
     }
 
     pub fn open_path(&mut self, path: &Path) {
@@ -992,6 +1081,14 @@ impl App {
                 };
                 self.in_start_dir(d, false)
             }
+            FileJobKind::SamplesFolder => {
+                let mut d = rfd::FileDialog::new().set_title("Copy Samples To");
+                let docs = home_dir().map(|h| h.join("Documents"));
+                if let Some(dir) = docs.filter(|d| d.is_dir()).or_else(home_dir) {
+                    d = d.set_directory(dir);
+                }
+                d
+            }
             FileJobKind::Folder => {
                 let mut d = rfd::FileDialog::new().set_title("Default Folder");
                 if let Some(dir) = self.config.start_dir() {
@@ -1011,7 +1108,9 @@ impl App {
                 | FileJobKind::Import
                 | FileJobKind::Font(_)
                 | FileJobKind::ChooseImage => d.pick_file(),
-                FileJobKind::Folder | FileJobKind::NewImageFolder => d.pick_folder(),
+                FileJobKind::Folder | FileJobKind::SamplesFolder | FileJobKind::NewImageFolder => {
+                    d.pick_folder()
+                }
             });
         };
         if cfg!(target_os = "macos") {
@@ -1067,6 +1166,7 @@ impl App {
                     p.focus_on(fonts_page::Field::Browse(i));
                 }
             }
+            (FileJobKind::SamplesFolder, Some(dir)) => self.copy_samples(&dir),
             (FileJobKind::Folder, Some(dir)) => {
                 self.config.default_dir = dir.to_string_lossy().into_owned();
                 self.config.dir_mode = DirMode::Fixed;
@@ -1606,6 +1706,16 @@ impl App {
                     && button == 0
                 {
                     self.open_source_checked(source, None, true);
+                }
+            }
+            Purpose::ReplaceSamples => {
+                if let Some(mut copy) = self.pending_samples.take()
+                    && button < 2
+                {
+                    if button == 0 {
+                        copy.missing.append(&mut copy.differ);
+                    }
+                    self.finish_copy_samples(copy);
                 }
             }
             Purpose::ReplaceInImage => {
@@ -3646,6 +3756,15 @@ impl App {
             }
             New => self.guard(After::New),
             Introduction => self.guard(After::Introduction),
+            CopySamples => match self.spec.samples {
+                Some(_) => self.start_file_job(FileJobKind::SamplesFolder),
+                None => {
+                    self.dialog = Some(Dialog::notice(
+                        "Samples",
+                        "The sample files aren't installed with this copy of the program.",
+                    ));
+                }
+            },
             Open => self.guard(After::Open),
             OpenFromImage => self.guard(After::OpenFromImage),
             SaveToImage => self.open_image_page(image_page::Mode::Save),

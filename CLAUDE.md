@@ -13,6 +13,11 @@ Steve has given).
 Version 1.2.0, released (Steve pushed tag `v1.2.0`; the workflow built
 and published all eight packages). All on `main`; nothing is pushed from
 here (push only after asking Steve). Tags `v*` build the release packages.
+- **Samples:** `samples/` holds only our own files, all shipped in every
+  package (the .deb in `/usr/share/edit-cbm/samples`, found with
+  `find_dir`); Help > Copy Samples... copies them to a folder the user
+  picks, asking before replacing differing files. Third-party samples now
+  live in `private/samples`.
 - **Image page:** Rename... (F2) and Delete... (Delete key) on both Open
   and Save pages (locked files refused; Delete confirms, Cancel default,
   warns if the open document came from the file); Save to Image with no
@@ -84,10 +89,10 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   what is in it) is where files not to be shared go; write them there
   when Steve says so or they shouldn't be shared. `tmp/` is for working
   files and screenshots. Plan: `tmp/FONTS.md`.
-- Third-party sample disks and programs in `samples/C64`, `C128`, `PET`,
-  `VIC-20` stay uncommitted (the repo is public); they're git-ignored.
-  Our own samples go directly in `samples/`. Steve's test PDFs there
-  (`samples/*Colors*.PDF`) are untracked.
+- Third-party sample disks and programs (the repo is public) live in
+  `private/samples/` (git-ignored, never read or committed). `samples/`
+  holds only our own files, which every package ships. Steve's test PDFs
+  (`samples/*Colors*.PDF`) would be untracked.
 - **Tested by Steve (2026-11-29):** Windows and Mac Intel builds (fonts,
   Shift+C= incl. Mac Right Option, Windows language-switch popup
   suppressed, Mac font 2 pt smaller). **No Apple silicon machine to test

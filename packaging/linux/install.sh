@@ -14,6 +14,9 @@ done
 # The Pet Me fonts the characters are drawn from.
 mkdir -p "$data/edit-cbm/assets/fonts"
 cp -r assets/fonts/Pet-Me "$data/edit-cbm/assets/fonts/"
+# The sample files, for Help > Copy Samples.
+mkdir -p "$data/edit-cbm/samples"
+cp samples/* "$data/edit-cbm/samples/"
 sed "s|^Exec=edit-cbm|Exec=$HOME/.local/bin/edit-cbm|" edit-cbm.desktop \
     > "$data/applications/edit-cbm.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" || true

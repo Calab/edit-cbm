@@ -581,6 +581,7 @@ fn main() -> ExitCode {
         disks: Some(Box::new(disk::CbmDisks)),
         icon: b'A',
         intros: INTROS,
+        samples: find_dir(Path::new("samples")),
         file_types: OPEN_FILTERS,
         file_types_help: FILE_TYPES,
         repository: env!("CARGO_PKG_REPOSITORY"),

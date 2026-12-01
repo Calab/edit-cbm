@@ -107,6 +107,9 @@ pub struct AppSpec {
     /// system's, and so does the first run (no settings file yet) when no
     /// file is named. Empty: no introduction.
     pub intros: &'static [(&'static str, &'static [u8])],
+    /// The folder of sample files that came with the program, if it was
+    /// found; Help > Copy Samples copies them somewhere the user can reach.
+    pub samples: Option<PathBuf>,
     /// The file types the editor reads and writes, for Help > File Types.
     /// Laid out like `System::help`: two or more spaces separate the
     /// extension from its description.
@@ -460,6 +463,10 @@ pub fn run(spec: AppSpec, file: Option<PathBuf>) -> Result<(), String> {
     if let Ok(keys) = std::env::var("RETRO_EDITOR_NEW_IMAGE") {
         let path = std::env::var_os("RETRO_EDITOR_NEW_IMAGE_TO").map(Into::into);
         app.test_new_image(&keys, path);
+    }
+    // Help > Copy Samples into this folder, without the folder dialog.
+    if let Some(dir) = std::env::var_os("RETRO_EDITOR_COPY_SAMPLES") {
+        app.test_copy_samples(Path::new(&dir));
     }
     // Type this text, then File > Save (as Ctrl+S does).
     if let Ok(text) = std::env::var("RETRO_EDITOR_TYPE_AND_SAVE") {
