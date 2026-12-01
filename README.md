@@ -181,12 +181,12 @@ from the Actions page):
 
 | Package                                          | For                                                    |
 |--------------------------------------------------|--------------------------------------------------------|
-| `edit-cbm-1.1.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
-| `edit-cbm-1.1.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
-| `edit-cbm-1.1.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
-| `edit-cbm-1.1.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
-| `edit-cbm-1.1.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
-| `edit-cbm-1.1.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
+| `edit-cbm-1.2.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
+| `edit-cbm-1.2.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
+| `edit-cbm-1.2.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
+| `edit-cbm-1.2.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
+| `edit-cbm-1.2.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
+| `edit-cbm-1.2.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
 
 (The Mac `.zip` packages are there too, for anyone who prefers them.)
 
@@ -201,7 +201,7 @@ from the Actions page):
   open *System Settings > Privacy & Security*, scroll down and click
   *Open Anyway* (on older macOS, right-click the app and choose *Open*).
 - **Linux, `.deb`**: double-click it, or run
-  `sudo apt install ./edit-cbm-1.1.0-linux-x86_64.deb`. *Edit CBM*
+  `sudo apt install ./edit-cbm-1.2.0-linux-x86_64.deb`. *Edit CBM*
   appears in the applications menu; `sudo apt remove edit-cbm` removes it.
 - **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
   That puts the program in `~/.local/bin` and adds *Edit CBM* to your
