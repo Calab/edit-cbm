@@ -10,7 +10,7 @@ Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 Steve has given).
 
 ## Status (2026-12-01)
-Version 1.3.0, prepared (1.2.0 was released: Steve pushed tag `v1.2.0`; the workflow built
+Version 1.4.0, prepared (1.3.0 and 1.2.0 were released: Steve pushed tag `v1.2.0`; the workflow built
 and published all eight packages). All on `main`; nothing is pushed from
 here (push only after asking Steve). Tags `v*` build the release packages.
 - **No Snap, no Flatpak / Flathub (Steve, 2026-12-01):** Flathub's
