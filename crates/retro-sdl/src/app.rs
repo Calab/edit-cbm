@@ -3531,6 +3531,7 @@ impl App {
                     | KeyHelp
                     | FileTypes
                     | Licensing
+                    | GitHubRelease
                     | About
                     | Preferences
                     | Fonts
@@ -3679,6 +3680,13 @@ impl App {
             Licensing => {
                 self.overlay = Overlay::Licensing;
                 self.overlay_top = 0;
+            }
+            GitHubRelease => {
+                let url = format!("{}/releases", self.spec.repository.trim_end_matches('/'));
+                self.message = Some(match open_in_viewer(Path::new(&url)) {
+                    Ok(()) => format!("Opening {url}"),
+                    Err(e) => format!("Can't open {url}: {e}"),
+                });
             }
             About => self.show_about(),
         }

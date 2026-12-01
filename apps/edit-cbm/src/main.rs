@@ -574,6 +574,7 @@ fn main() -> ExitCode {
         intros: INTROS,
         file_types: OPEN_FILTERS,
         file_types_help: FILE_TYPES,
+        repository: env!("CARGO_PKG_REPOSITORY"),
         about: about(),
         licensing: licensing(),
     };
