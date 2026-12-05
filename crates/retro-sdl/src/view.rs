@@ -522,8 +522,11 @@ impl App {
         }
         let m = &self.sys.machine;
         parts.push((m.name().into(), t.text));
-        // The file's type: "Atari BASIC", "ATASCII"...
-        parts.push((self.format.status_name().into(), t.text));
+        // The file's type and the extension Save writes: "BASIC 2 .PRG", "PETSCII .SEQ".
+        parts.push((
+            format!("{} .{}", self.format.status_name(), self.format.extension()),
+            t.text,
+        ));
         if m.charset() != 0 {
             parts.push((m.charsets()[m.charset()].into(), t.text));
         }

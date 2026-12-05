@@ -24,6 +24,13 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   `find_dir`); Help > Copy Samples... copies them to a folder the user
   picks, asking before replacing differing files. Third-party samples now
   live in `private/samples`.
+- **Free cursor (2026-12-05):** View > Free Cursor / Preferences, off by
+  default: the cursor moves into empty space (past a line's end, below the
+  last line); spaces and blank lines are added only on typing or paste. At
+  the right edge Right goes to the next line (stays on the last). Off in
+  hex view and text boxes. Plan: `tmp/FREECURSOR.md`; tests
+  `crates/cbm/tests/free_cursor.rs`. The status bar shows the format's
+  extension (`BASIC 2 .PRG`).
 - **Image page:** Rename... (F2) and Delete... (Delete key) on both Open
   and Save pages (locked files refused; Delete confirms, Cancel default,
   warns if the open document came from the file); Save to Image with no
