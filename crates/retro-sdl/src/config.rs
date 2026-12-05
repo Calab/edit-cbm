@@ -145,6 +145,9 @@ pub struct Config {
     /// Flash the cursor (the Atari's doesn't).
     /// Show editor line numbers in a column left of the text.
     pub line_numbers: bool,
+    /// The cursor can go into empty space (past the end of a line, below
+    /// the last line); text is padded with spaces only when typed.
+    pub free_cursor: bool,
     /// Show control codes outside quotes; when off they take no room on
     /// screen.
     pub show_codes: bool,
@@ -222,6 +225,7 @@ impl Default for Config {
             background_color: None,
             border_color: None,
             line_numbers: false,
+            free_cursor: false,
             show_codes: true,
             act_on_codes: true,
             highlight_codes: false,
@@ -333,6 +337,7 @@ impl Config {
                     _ => {}
                 },
                 "line_numbers" => c.line_numbers = v == "on",
+                "free_cursor" => c.free_cursor = v == "on",
                 "show_codes" => c.show_codes = v != "off",
                 "act_on_codes" => c.act_on_codes = v != "off",
                 "highlight_codes" => c.highlight_codes = v == "on",
@@ -394,6 +399,8 @@ impl Config {
              # Mac only: the left Control key is also a CTRL key (on | off)\n\
              left_control = {}\n\
              line_numbers = {}\n\
+             # The cursor can go into empty space and type there (on | off)\n\
+             free_cursor = {}\n\
              # Colour and reverse codes: shown, and acting on the text\n\
              show_codes = {}\n\
              act_on_codes = {}\n\
@@ -432,6 +439,7 @@ impl Config {
             if self.right_alt_cbm { "cbm" } else { "altgr" },
             on_off(self.left_control),
             on_off(self.line_numbers),
+            on_off(self.free_cursor),
             on_off(self.show_codes),
             on_off(self.act_on_codes),
             on_off(self.highlight_codes),
@@ -563,6 +571,7 @@ impl Config {
             background_color: _,
             border_color: _,
             line_numbers,
+            free_cursor,
             show_codes,
             act_on_codes,
             highlight_codes,
@@ -600,6 +609,7 @@ impl Config {
             last_dir,
             save_on_exit,
             line_numbers,
+            free_cursor,
             show_codes,
             act_on_codes,
             highlight_codes,
@@ -664,6 +674,7 @@ mod tests {
             right_alt_cbm: false,
             left_control: false,
             line_numbers: true,
+            free_cursor: true,
             show_codes: false,
             act_on_codes: false,
             highlight_codes: true,
