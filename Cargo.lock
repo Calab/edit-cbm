@@ -37,7 +37,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "cbm"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "fontdue",
  "retro-core",
@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "edit-cbm"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "cbm",
  "cbm-disk",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "fontgen"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "png",
  "ttf-parser",
@@ -387,11 +387,11 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "retro-core"
-version = "1.5.0"
+version = "1.5.1"
 
 [[package]]
 name = "retro-sdl"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "fontdue",
  "retro-core",

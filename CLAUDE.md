@@ -28,10 +28,11 @@ Steve has given).
 - Keep machine-specific code behind the `Machine` / `FileFormat` traits.
 
 ## Status (2026-12-06)
-Version 1.5.0 (tag `v1.5.0`; the workflow builds eight packages from each
+Version 1.5.1 (tag `v1.5.1`; the workflow builds eight packages from each
 `v*` tag; push `main` first, then the tag). It adds the free cursor, the
 status bar extension, the standard F keys, the Mac Option+Command chords
-and F11 / Shift+F11. Push only after asking Steve. Untested by hand: the
+and F11 / Shift+F11 (1.5.0); 1.5.1: pasting overwrites in overwrite mode
+(first line overwrites, the rest are inserted). Push only after asking Steve. Untested by hand: the
 Mac chords, F11 with Fn, and the Apple silicon `.dmg` (Steve has no such
 Mac).
 - **No Snap, no Flatpak / Flathub (Steve, 2026-12-01):** Flathub's

@@ -36,14 +36,14 @@ from the Actions page):
 
 | Package                                          | For                                                    |
 |--------------------------------------------------|--------------------------------------------------------|
-| `edit-cbm-1.5.0-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
-| `edit-cbm-1.5.0-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
-| `edit-cbm-1.5.0-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
-| `edit-cbm-1.5.0-macos-apple-silicon.zip`         | Macs with M1 or later chips: unzip and run            |
-| `edit-cbm-1.5.0-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
-| `edit-cbm-1.5.0-macos-intel.zip`                 | Older Macs with Intel processors: unzip and run        |
-| `edit-cbm-1.5.0-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
-| `edit-cbm-1.5.0-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
+| `edit-cbm-1.5.1-windows-x86_64-setup.exe`        | Windows 10 and 11: installer                           |
+| `edit-cbm-1.5.1-windows-x86_64.zip`              | Windows 10 and 11: unzip and run, nothing installed    |
+| `edit-cbm-1.5.1-macos-apple-silicon.dmg`         | Macs with M1 or later chips, macOS 11 or later         |
+| `edit-cbm-1.5.1-macos-apple-silicon.zip`         | Macs with M1 or later chips: unzip and run            |
+| `edit-cbm-1.5.1-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
+| `edit-cbm-1.5.1-macos-intel.zip`                 | Older Macs with Intel processors: unzip and run        |
+| `edit-cbm-1.5.1-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
+| `edit-cbm-1.5.1-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
 
 - **Windows**: run the setup program and follow the steps. It adds *Edit
   CBM* to the Start menu (and, if you ask, the desktop), and can be
@@ -60,7 +60,7 @@ from the Actions page):
   Or unzip the `.zip` for your Mac anywhere and run *Edit CBM* from the
   folder; nothing is installed, and the same first-time steps apply.
 - **Linux, `.deb`**: double-click it, or run
-  `sudo apt install ./edit-cbm-1.5.0-linux-x86_64.deb`. *Edit CBM*
+  `sudo apt install ./edit-cbm-1.5.1-linux-x86_64.deb`. *Edit CBM*
   appears in the applications menu; `sudo apt remove edit-cbm` removes it.
 - **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
   That puts the program in `~/.local/bin` and adds *Edit CBM* to your
