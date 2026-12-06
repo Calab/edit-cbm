@@ -159,17 +159,36 @@ impl Document {
     /// Insert text (one or more lines) at the cursor, leaving the cursor
     /// after it. Always inserts, even in overwrite mode.
     pub fn insert_text(&mut self, text: &[Vec<u8>]) {
+        self.put_text(text, false);
+    }
+
+    /// Paste: insert at the cursor, or in overwrite mode let the first
+    /// line replace the codes it covers (as typing does; past the end of
+    /// the line it extends it) and insert the other lines.
+    pub fn paste_text(&mut self, text: &[Vec<u8>]) {
+        self.put_text(text, self.overwrite);
+    }
+
+    fn put_text(&mut self, text: &[Vec<u8>], over: bool) {
         let Some((last, first_lines)) = text.split_last() else {
             return;
         };
         let Pos { line, col } = self.cursor;
         self.touch();
+        // The first pasted line, and how much of the line's tail it covers.
+        let first = first_lines.first().unwrap_or(last);
+        let cover = if over {
+            first.len().min(self.lines[line].len() - col)
+        } else {
+            0
+        };
         if first_lines.is_empty() {
-            self.lines[line].splice(col..col, last.iter().copied());
+            self.lines[line].splice(col..col + cover, last.iter().copied());
             self.cursor.col += last.len();
             return;
         }
-        let tail = self.lines[line].split_off(col);
+        let mut tail = self.lines[line].split_off(col);
+        tail.drain(..cover);
         self.lines[line].extend_from_slice(&first_lines[0]);
         let mut new_lines: Vec<Vec<u8>> = first_lines[1..].to_vec();
         let mut end = last.clone();

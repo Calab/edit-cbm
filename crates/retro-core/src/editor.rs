@@ -312,12 +312,19 @@ impl Editor {
         Some(text)
     }
 
-    /// Replace the selection (if any) with `text`.
+    /// Replace the selection (if any) with `text`; with none, insert it, or
+    /// overwrite from the cursor in overwrite mode.
     pub fn paste(&mut self, text: &[Vec<u8>], layout: &Layout) {
         self.checkpoint(None);
         self.realize();
-        self.delete_selection();
-        self.doc.insert_text(text);
+        // A selection is replaced whatever the mode; otherwise overwrite
+        // mode overwrites.
+        let replaced = self.delete_selection();
+        if replaced {
+            self.doc.insert_text(text);
+        } else {
+            self.doc.paste_text(text);
+        }
         self.anchor = None;
         self.scroll_to_cursor(layout);
     }
