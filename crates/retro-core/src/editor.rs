@@ -131,12 +131,38 @@ impl Editor {
         if !right {
             if pad > 0 {
                 self.set_free(lines, pad - 1);
-            } else if lines > 0 {
-                self.set_free(lines - 1, 0);
-            } else {
-                return false;
+                return true;
             }
-            return true;
+            if lines > 1 {
+                // Back to the right edge of the blank row above.
+                self.set_free(lines - 1, w - 1);
+                return true;
+            }
+            let cur = self.doc.cursor();
+            if lines == 1 {
+                // Back to the right edge of the document's last line.
+                let pad = edge_pad(layout, self.doc.line(cur.line));
+                self.set_free(0, pad);
+                return true;
+            }
+            // From the start of a line: the right edge of the line above
+            // (where Right left it), not the end of its text.
+            if cur.line > 0
+                && layout
+                    .prev_visible(self.doc.line(cur.line), cur.col)
+                    .is_none()
+            {
+                let above = cur.line - 1;
+                let end = self.doc.line(above).len();
+                self.doc.set_cursor(Pos {
+                    line: above,
+                    col: end,
+                });
+                let pad = edge_pad(layout, self.doc.line(above));
+                self.set_free(0, pad);
+                return true;
+            }
+            return false;
         }
         let cur = self.doc.cursor();
         let line = self.doc.line(cur.line);
@@ -668,6 +694,13 @@ impl Editor {
         let max_top = layout.total_rows(&self.doc).saturating_sub(layout.rows);
         self.top = (self.top as isize + delta).clamp(0, max_top as isize) as usize;
     }
+}
+
+/// Columns of empty space between the end of `line` and the right edge of
+/// its last screen row.
+fn edge_pad(layout: &Layout, line: &[u8]) -> usize {
+    let len = layout.visible_len(line);
+    (layout.rows_for_len(len) * layout.text_cols - 1).saturating_sub(len)
 }
 
 /// Which bytes of `line` count as columns for tab stops: not control codes

@@ -86,16 +86,49 @@ fn below_the_last_line_right_stops_at_the_edge() {
     assert_eq!(e.free_offset(), (2, l.text_cols - 1));
 }
 
+/// Left from the start of a line goes to the right edge of the line above
+/// (where Right leaves it), or to the end of its text if that fills the row.
 #[test]
-fn left_from_a_line_start_goes_to_the_real_end_before() {
+fn left_from_a_line_start_goes_to_the_right_edge_above() {
     let (mut e, l, m) = setup(&C64, &[b"A", b"B"]);
-    e.doc.set_cursor(Pos { line: 0, col: 1 });
-    press(&mut e, &l, &m, EditAction::MoveRight, 5);
-    press(&mut e, &l, &m, EditAction::MoveDown, 1);
     e.doc.set_cursor(Pos { line: 1, col: 0 });
     press(&mut e, &l, &m, EditAction::MoveLeft, 1);
     assert_eq!(e.doc.cursor(), Pos { line: 0, col: 1 });
+    assert_eq!(e.free_offset(), (0, l.text_cols - 2));
+    // Right then Left comes back to the same place.
+    press(&mut e, &l, &m, EditAction::MoveRight, 1);
+    assert_eq!(e.doc.cursor(), Pos { line: 1, col: 0 });
+    // The first line has nothing above it.
+    e.doc.set_cursor(Pos { line: 0, col: 0 });
+    press(&mut e, &l, &m, EditAction::MoveLeft, 1);
+    assert_eq!(e.doc.cursor(), Pos { line: 0, col: 0 });
     assert_eq!(e.free_offset(), (0, 0));
+    // A line above that fills its row has no space: its text's end.
+    let full = vec![b'X'; l.text_cols - 1];
+    e.doc = Document::from_lines(vec![full, b"B".to_vec()], true);
+    e.doc.set_cursor(Pos { line: 1, col: 0 });
+    press(&mut e, &l, &m, EditAction::MoveLeft, 1);
+    assert_eq!(
+        e.doc.cursor(),
+        Pos {
+            line: 0,
+            col: l.text_cols - 1
+        }
+    );
+    assert_eq!(e.free_offset(), (0, 0));
+}
+
+/// Below the last line, Left from a blank line's start goes up to the
+/// right edge of the line above it.
+#[test]
+fn left_below_the_last_line() {
+    let (mut e, l, m) = setup(&C64, &[b"A"]);
+    press(&mut e, &l, &m, EditAction::MoveDown, 2);
+    assert_eq!(e.free_offset(), (2, 0));
+    press(&mut e, &l, &m, EditAction::MoveLeft, 1);
+    assert_eq!(e.free_offset(), (1, l.text_cols - 1));
+    press(&mut e, &l, &m, EditAction::MoveLeft, l.text_cols);
+    assert_eq!(e.free_offset(), (0, l.text_cols - 2));
 }
 
 /// A line that already reaches the last column has no empty space to
