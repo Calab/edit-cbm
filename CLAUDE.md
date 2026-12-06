@@ -27,13 +27,13 @@ Steve has given).
   `samples/`, `.github/workflows/build.yml`.
 - Keep machine-specific code behind the `Machine` / `FileFormat` traits.
 
-## Status (2026-12-05)
-Version 1.4.0 is released (tag `v1.4.0` on GitHub; the workflow builds
-eight packages from each `v*` tag). Work since then is on `main`,
-committed and **not pushed** (push only after asking Steve): the free
-cursor, the status bar extension, the standard F keys, the Mac Option+
-Command chords and F11 / Shift+F11. Untested by hand: the Mac chords,
-F11 with Fn, and the Apple silicon `.dmg` (Steve has no such Mac).
+## Status (2026-12-06)
+Version 1.5.0 (tag `v1.5.0`; the workflow builds eight packages from each
+`v*` tag; push `main` first, then the tag). It adds the free cursor, the
+status bar extension, the standard F keys, the Mac Option+Command chords
+and F11 / Shift+F11. Push only after asking Steve. Untested by hand: the
+Mac chords, F11 with Fn, and the Apple silicon `.dmg` (Steve has no such
+Mac).
 - **No Snap, no Flatpak / Flathub (Steve, 2026-12-01):** Flathub's
   generative-AI policy forbids "AI-generated or AI-assisted" manifests and
   wants AI-built code disclosed, and Steve will not use platforms that
