@@ -1,6 +1,6 @@
 //! SDL2 front end shared by the retro text editors.
 //!
-//! A machine-specific program (e.g. `atari_editor`) fills in an [`AppSpec`]
+//! A machine-specific program (e.g. `edit-cbm`) fills in an [`AppSpec`]
 //! and calls [`run`]. Everything here is machine-independent.
 
 mod app;
