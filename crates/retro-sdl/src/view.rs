@@ -720,6 +720,12 @@ impl App {
              Shift+Delete  Delete line\n\
              Tab  Next tab stop\n\
              Shift+Tab  Set tab stop at cursor\n\
+             \n\
+             View > Free Cursor  The cursor can go past the end of a line or\n\
+             \x20 below the last line; spaces and blank lines are added only when\n\
+             \x20 you type or paste there. At the right edge, Right goes to the\n\
+             \x20 next line; Left from a line's start goes to the right edge of the\n\
+             \x20 line above. Off by default (also in Preferences).\n\
              \n",
             self.spec.title.to_uppercase()
         );

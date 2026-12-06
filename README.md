@@ -135,6 +135,9 @@ a file and use File > Open.
   prints the whole dump, and Copy takes it as text.
 - 40 columns (22 on the VIC-20, 80 on the PET 8032 and C128 80), or
   wrapping at the window width (F4).
+- A free cursor (View > Free Cursor, off by default): the cursor can go
+  past the end of a line or below the last line, and spaces and blank
+  lines are added only when you type or paste there.
 - Line numbers beside the screen (View > Line Numbers), a line-length
   warning at the screen editor's logical line, Find and Replace, Go to
   Line, Print to PDF (monochrome, or in the screen's colours on white
