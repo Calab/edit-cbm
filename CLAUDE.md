@@ -1,18 +1,39 @@
 # Edit CBM: notes for Claude
 
 A text and BASIC editor for Commodore computers (PET, VIC-20, C64, C128;
-maybe C16/Plus4 later), built from Edit Atari (`~/Coding/atari_editor`,
+maybe C16/Plus4 later), built from Edit Atari (`~/Coding/edit_atari`,
 github.com/Calab/edit_atari). Started 2026-11-25. GPL-3.0-or-later, as
-Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
+Edit Atari. Repository: github.com/Calab/edit-cbm. Edit CoCo
+(`~/Coding/edit-coco`) was built from this code; all three are
+maintained separately.
 
 **Start by reading `private/notes/HANDOFF.md`** (where the work stands), then
 `private/notes/PLAN.md` and `SYSTEMS.md` (the agreed plan and every answer
 Steve has given).
 
-## Status (2026-12-01)
-Version 1.4.0, prepared (1.3.0 and 1.2.0 were released: Steve pushed tag `v1.2.0`; the workflow built
-and published all eight packages). All on `main`; nothing is pushed from
-here (push only after asking Steve). Tags `v*` build the release packages.
+## Layout
+- `apps/edit-cbm`: `main.rs` (the `AppSpec`: name, help text, file types,
+  `INTROS`, `find_dir`), `disk.rs` (D64/D71/D81, the only code that uses
+  cbm-disk).
+- `crates/retro-core`: machine-neutral editor: `Document`, `Editor`,
+  `Layout`, `Machine` / `FileFormat` traits, search, tabs, clipboard,
+  colour/attribute codes, PDF printing.
+- `crates/cbm`: everything Commodore: PETSCII, the six systems (`model.rs`),
+  the BASIC dialects (`basic.rs`), keyboard rules, fonts, palette.
+- `crates/retro-sdl`: the window, menus, dialogs and pages (`app.rs`,
+  `view.rs`, `menu.rs`, `prefs.rs`, `config.rs`, `hexview.rs`,
+  `image_page.rs`, `new_image.rs` ...).
+- `tools/fontgen`, `assets/` (Pet Me fonts, icons), `packaging/`,
+  `samples/`, `.github/workflows/build.yml`.
+- Keep machine-specific code behind the `Machine` / `FileFormat` traits.
+
+## Status (2026-12-05)
+Version 1.4.0 is released (tag `v1.4.0` on GitHub; the workflow builds
+eight packages from each `v*` tag). Work since then is on `main`,
+committed and **not pushed** (push only after asking Steve): the free
+cursor, the status bar extension, the standard F keys, the Mac Option+
+Command chords and F11 / Shift+F11. Untested by hand: the Mac chords,
+F11 with Fn, and the Apple silicon `.dmg` (Steve has no such Mac).
 - **No Snap, no Flatpak / Flathub (Steve, 2026-12-01):** Flathub's
   generative-AI policy forbids "AI-generated or AI-assisted" manifests and
   wants AI-built code disclosed, and Steve will not use platforms that
@@ -24,13 +45,17 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   `find_dir`); Help > Copy Samples... copies them to a folder the user
   picks, asking before replacing differing files. Third-party samples now
   live in `private/samples`.
-- **Free cursor (2026-12-05):** F5 / View > Free Cursor / Preferences, off by
-  default: the cursor moves into empty space (past a line's end, below the
-  last line); spaces and blank lines are added only on typing or paste. At
-  the right edge Right goes to the next line (stays on the last). Off in
-  hex view and text boxes. Plan: `private/notes/FREECURSOR.md`; tests
-  `crates/cbm/tests/free_cursor.rs`. The status bar shows the format's
-  extension (`BASIC 2 .PRG`).
+- **Free cursor** (View > Free Cursor, F5, Preferences; off by default; works
+  in fixed and window width; not in hex view or text boxes): the cursor moves into empty space past a
+  line's end or below the last line; spaces (in programs too) and blank
+  lines are added only on typing, Space, Enter, Tab or paste, as one undo
+  step. Right at the screen edge goes to the next line (stops at the last
+  line's edge); Left at the left edge goes to the right edge of the line
+  above. Code: `Editor::free`, `free_step`, `click_screen`, `realize`; a
+  click that stays in its cell is a click (`drag_cell`). Plan:
+  `private/notes/FREECURSOR.md`; tests `crates/cbm/tests/free_cursor.rs`.
+- **Status bar** shows the format and its extension (`BASIC 2 .PRG`,
+  `PETSCII .SEQ`).
 - **Image page:** Rename... (F2) and Delete... (Delete key) on both Open
   and Save pages (locked files refused; Delete confirms, Cancel default,
   warns if the open document came from the file); Save to Image with no
@@ -62,13 +87,22 @@ here (push only after asking Steve). Tags `v*` build the release packages.
 - **BASIC:** tokenized 1, 2, 4, 7 and Simons' BASIC open and save as PRG,
   matching VICE / the cartridge byte for byte. C128 programs load at
   $1C01 or $4001 (graphics area); too-big checks for both.
-- **Function keys (2026-12-05, same plan for Edit Atari/CoCo):** F1 help,
-  F2 save, F3/Shift+F3 find, F4 columns, Shift+F4 line numbers, F5 free
-  cursor, F6 show codes, Shift+F6 highlight, F7 charset, Shift+F7 act on
-  codes, F8 hex, F9 prefs, F10 menus. Mac: ⌥⌘K C L R O T I A X for
-  help, columns, line numbers, free cursor, show, highlight, charset,
-  act, hex. The machine's f1-f8 are CTRL+F1-F8 (no Shift
-  needed); F11 / Shift+F11 also type f4 / f6 ($8A / $8B).
+- **Function keys and Mac chords (the same plan in all three Edit
+  projects):** F1 help, F2 save, F3 / Shift+F3 find next / previous, F4
+  columns, Shift+F4 line numbers, F5 free cursor, F6 show codes,
+  Shift+F6 highlight codes, Shift+F7 act on codes, F7 charset, F8 hex,
+  F9 Preferences, F10 menus. The machine's f1-f8 are CTRL+F1-F8; F11 /
+  Shift+F11 also type f4 / f6 ($8A / $8B). On a Mac the F keys need Fn, so
+  Option+Command chords: K help, C columns, L line numbers, R free cursor,
+  O show codes, T highlight, A act on codes, I charset, X hex view; ⌘S,
+  ⌘G / ⇧⌘G and ⌘, are the usual ones. Use the LEFT Option: the right is
+  C= by default. Code: `App::key_down` (`fkey`, the Shift+F block, and the
+  `editor_ctrl` block for chords), `menu::shortcut_text` (what menus show
+  on a Mac), the help in `view.rs` and `main.rs`, and the README. Keep
+  these in step when adding a key. Only plain F keys act, except
+  Shift+F3 / F4 / F6 / F7. F6 and Shift+F6 are machine-specific, so their
+  chords differ by project (here O and T; Edit Atari and Edit CoCo use B
+  for Shift+F6).
 - **Menus:** File, Edit (with Preferences), View (zoom, columns, line
   numbers, Show/Highlight/Act on Codes, Fonts, second charset, Hex View
   F8), System, Help. No Options menu.
@@ -113,6 +147,11 @@ here (push only after asking Steve). Tags `v*` build the release packages.
 - Third-party sample disks and programs (the repo is public) live in
   `private/samples/` (git-ignored, never committed). `samples/`
   holds only our own files, which every package ships.
+  Steve's Commodore collection is mounted at `/mnt/NAS_Storage/Retro
+  Computing & Emulation/Commodore/` (one folder per system: C64, C128,
+  PET, `VIC 20`, and Amiga, which we don't use); disk and cartridge images
+  are in each system's `! Software` folder. Searching the whole NAS is
+  slow; copy files used for testing into `private/samples/`.
 - **Tested by Steve (2026-11-29):** Windows and Mac Intel builds (fonts,
   Shift+C= incl. Mac Right Option, Windows language-switch popup
   suppressed, Mac font 2 pt smaller). **No Apple silicon machine to test
@@ -129,6 +168,15 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`, `HEXVIEW.md`,
   `PRINT.md`.
 
+## Releasing
+Bump the workspace `version` in `Cargo.toml`, the README package table and
+the example in the `.iss` header, commit, then tag `git tag -a vX.Y.Z`.
+Pushing a `v*` tag makes the workflow build and publish eight packages
+(`.deb`, Inno Setup `.exe`, two `.dmg`, archives); Steve pushes `main` and
+then the tag, so two Actions runs is expected. The Inno Setup `AppId` GUID
+must never change. There is no Apple Developer account, so the README
+explains the Gatekeeper workaround.
+
 ## Working with Steve
 - Steve Norton, the author: expert in the 8-bit machines, new to Rust;
   explain cargo steps plainly. VS Code on Ubuntu.
@@ -136,14 +184,18 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   wait for answers. (Starting too soon once was a problem.)
 - Commit only when asked; end messages with the Co-Authored-By line given
   in the session. **Push only after asking Steve first** (since
-  2026-11-30; he used to push himself). `gh` isn't installed.
+  2026-11-30; he used to push himself). `gh` is installed and logged in
+  as Calab (`gh run list`, `gh run watch`, `gh release view`).
 - Scratch files for Steve to review (screenshots, drafts) go in this
-  project's `tmp/` (git-ignored, may be emptied any time),
-  not the session scratchpad.
+  project's `tmp/` (git-ignored, may be emptied any time), not the
+  session scratchpad. Keep test settings out of `~/.config` by pointing
+  `XDG_CONFIG_HOME` at a scratch folder.
 - **Names:** "Edit CBM" wherever people read it; dashes, not
   underscores, in every internal name (packages `retro-core`,
   `retro-sdl`, `edit-cbm`; executable and config folder `edit-cbm`).
   Rust code still says `retro_core` etc.; Cargo maps that itself.
+- About box: "Author: Steve Norton and Claude AI", "Copyright © 2026
+  Steve Norton" (workspace `authors`).
 - **Mimic the real Commodore machines** as closely as is practical, and
   check against VICE (x64sc, xvic, xpet, x128, petcat, c1541 are
   installed; ROMs in `/usr/local/share/vice`).
@@ -158,6 +210,8 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   Edit Atari links atari-disk: a git dependency pinned to a tag
   (`tag = "v1.0.0"` in `apps/edit-cbm/Cargo.toml`; for a newer release
   change the tag, then `cargo update -p cbm-disk`). Its `src/volume.rs` documents the API.
-- **Edit Atari** keeps its own `retro_core`/`retro_sdl`; this project has
-  its own copies, maintained separately (Steve's choice). Don't change
-  Edit Atari from here.
+- **Edit Atari** (`~/Coding/edit_atari`) and **Edit CoCo**
+  (`~/Coding/edit-coco`) keep their own `retro-core` / `retro-sdl`; this
+  project has its own copies, maintained separately (Steve's choice).
+  Port changes by hand. Change either project only when Steve asks; if
+  work here means they should be updated too, suggest it.
