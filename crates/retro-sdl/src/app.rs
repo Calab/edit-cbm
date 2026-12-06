@@ -4514,6 +4514,16 @@ impl App {
         if editor_ctrl {
             use Command::*;
             let cmd = match k {
+                // The Mac's ⌥⌘ keys for the function keys' commands.
+                Keycode::K if mac && option => Some(KeyHelp),
+                Keycode::C if mac && option => Some(ToggleWrap),
+                Keycode::L if mac && option => Some(ToggleLineNumbers),
+                Keycode::R if mac && option => Some(ToggleFreeCursor),
+                Keycode::I if mac && option => Some(ToggleCharset),
+                Keycode::X if mac && option => Some(ToggleHex),
+                Keycode::O if mac && option => Some(ToggleShowCodes),
+                Keycode::T if mac && option => Some(ToggleHighlightCodes),
+                Keycode::A if mac && option => Some(ToggleActOnCodes),
                 Keycode::N => Some(New),
                 Keycode::O => Some(Open),
                 // Find: Ctrl+F, Ctrl+H, Ctrl+G; on a Mac ⌘F, ⌥⌘F, ⌘G
@@ -4571,10 +4581,19 @@ impl App {
             return false;
         }
 
-        // Shift+F5: Highlight Codes.
-        if k == Keycode::F5 && shift && !alt && !machine_ctrl && !commodore {
-            self.command(Command::ToggleHighlightCodes, ctx);
-            return false;
+        // Shift+F4: Line Numbers. Shift+F6: Highlight Codes. Shift+F7:
+        // Act on Codes.
+        if shift && !alt && !machine_ctrl && !commodore {
+            let c = match k {
+                Keycode::F4 => Some(Command::ToggleLineNumbers),
+                Keycode::F6 => Some(Command::ToggleHighlightCodes),
+                Keycode::F7 => Some(Command::ToggleActOnCodes),
+                _ => None,
+            };
+            if let Some(c) = c {
+                self.command(c, ctx);
+                return false;
+            }
         }
         // F3 / Shift+F3: Find Next / Previous.
         if k == Keycode::F3 && !alt && !machine_ctrl {
@@ -4586,7 +4605,7 @@ impl App {
             self.command(c, ctx);
             return false;
         }
-        // Function keys only act on their own: Shift+F4 is not F4.
+        // Function keys only act on their own: Shift+F7 is not F7.
         let plain = !shift && !alt && !machine_ctrl && !commodore;
         let fkey = match k {
             _ if !plain => None,
@@ -4595,8 +4614,8 @@ impl App {
             Keycode::F4 => Some(Command::ToggleWrap),
             Keycode::F8 => Some(Command::ToggleHex),
             Keycode::F7 => Some(Command::ToggleCharset),
-            Keycode::F5 => Some(Command::ToggleShowCodes),
-            Keycode::F6 => Some(Command::ToggleActOnCodes),
+            Keycode::F5 => Some(Command::ToggleFreeCursor),
+            Keycode::F6 => Some(Command::ToggleShowCodes),
             Keycode::F9 => {
                 self.open_prefs(Field::WarnOn);
                 return false;
@@ -4640,6 +4659,7 @@ impl App {
             Keycode::F6 => Key::Function(6),
             Keycode::F7 => Key::Function(7),
             Keycode::F8 => Key::Function(8),
+            Keycode::F11 => Key::Function(11),
             Keycode::F12 => Key::Function(12),
             other => {
                 let code = other.into_i32();

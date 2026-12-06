@@ -99,10 +99,11 @@ a file and use File > Open.
   C128's 80-column screen underline, flash and the character set change
   per character. The codes themselves stay visible, each in the colour it
   sets, or:
-  - **F5** hides every control code outside quotes, so the screen looks
+  - **F6** hides every control code outside quotes, so the screen looks
     as the machine would show the text;
-  - **Shift+F5** shows the codes in a colour of their own;
-  - **F6** shows the text in the screen's colours, codes only.
+  - **Shift+F6** shows the codes in a colour of their own;
+  - **Shift+F7** (View > Act on Codes) shows the text in the screen's
+    colours, codes only.
 - **The machine's keyboard on a PC keyboard**, taken from each machine's
   own ROM tables:
   - **Right Ctrl** is the CTRL key and **right Alt** the C= key.
@@ -121,6 +122,17 @@ a file and use File > Open.
   - Help > Keyboard Help (F1) lists each system's keys.
   - Help > Introduction opens a short introduction written for the system you
     are in (the first time the program runs, the C64's opens by itself).
+- **Function keys** for the editor: F1 help, F2 save, F3 / Shift+F3 find
+  next / previous, F4 columns, Shift+F4 line numbers, F5 free cursor,
+  F6 show codes, Shift+F6 highlight codes, F7 character set, Shift+F7 act
+  on codes, F8 hex view, F9 preferences, F10 menus. The machine's own
+  function keys are CTRL+F1 to F8, and F11 and Shift+F11 type f4 and f6
+  too. On a Mac each editor key also has
+  ⌥⌘ and a letter (the left Option key, as the right one is C=; laptops
+  need Fn for the F keys): K help, C columns,
+  L line numbers, R free cursor, O show codes, T highlight codes,
+  I character set, A act on codes, X hex view; ⌘S saves and ⌘, opens
+  Preferences.
 - **Tokenized BASIC**, stored exactly as typing the lines in on the machine
   would: BASIC 2.0 (C64, VIC-20, PET), BASIC 4.0 and 1.0 (PET), BASIC 7.0
   (C128) and Simons' BASIC (C64). Each tokenizer is ported from the
@@ -135,10 +147,10 @@ a file and use File > Open.
   prints the whole dump, and Copy takes it as text.
 - 40 columns (22 on the VIC-20, 80 on the PET 8032 and C128 80), or
   wrapping at the window width (F4).
-- A free cursor (View > Free Cursor, off by default): the cursor can go
+- A free cursor (F5 or View > Free Cursor, off by default): the cursor can go
   past the end of a line or below the last line, and spaces and blank
   lines are added only when you type or paste there.
-- Line numbers beside the screen (View > Line Numbers), a line-length
+- Line numbers beside the screen (Shift+F4 or View > Line Numbers), a line-length
   warning at the screen editor's logical line, Find and Replace, Go to
   Line, Print to PDF (monochrome, or in the screen's colours on white
   or the screen's background; with the hex view open it prints the whole

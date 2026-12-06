@@ -24,7 +24,7 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   `find_dir`); Help > Copy Samples... copies them to a folder the user
   picks, asking before replacing differing files. Third-party samples now
   live in `private/samples`.
-- **Free cursor (2026-12-05):** View > Free Cursor / Preferences, off by
+- **Free cursor (2026-12-05):** F5 / View > Free Cursor / Preferences, off by
   default: the cursor moves into empty space (past a line's end, below the
   last line); spaces and blank lines are added only on typing or paste. At
   the right edge Right goes to the next line (stays on the last). Off in
@@ -62,6 +62,13 @@ here (push only after asking Steve). Tags `v*` build the release packages.
 - **BASIC:** tokenized 1, 2, 4, 7 and Simons' BASIC open and save as PRG,
   matching VICE / the cartridge byte for byte. C128 programs load at
   $1C01 or $4001 (graphics area); too-big checks for both.
+- **Function keys (2026-12-05, same plan for Edit Atari/CoCo):** F1 help,
+  F2 save, F3/Shift+F3 find, F4 columns, Shift+F4 line numbers, F5 free
+  cursor, F6 show codes, Shift+F6 highlight, F7 charset, Shift+F7 act on
+  codes, F8 hex, F9 prefs, F10 menus. Mac: ⌥⌘K C L R O T I A X for
+  help, columns, line numbers, free cursor, show, highlight, charset,
+  act, hex. The machine's f1-f8 are CTRL+F1-F8 (no Shift
+  needed); F11 / Shift+F11 also type f4 / f6 ($8A / $8B).
 - **Menus:** File, Edit (with Preferences), View (zoom, columns, line
   numbers, Show/Highlight/Act on Codes, Fonts, second charset, Hex View
   F8), System, Help. No Options menu.

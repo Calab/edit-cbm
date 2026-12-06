@@ -25,6 +25,7 @@
 //!   (CTRL+M is RETURN, as on the C64). With the cursor keys, Home,
 //!   Insert, Delete, Enter, Esc and F1-F8 it inserts their codes instead
 //!   of acting: CTRL+Down is {DOWN}, CTRL+Shift+Home {CLR}, CTRL+F1 {F1}.
+//!   F11 and Shift+F11 type f4 and f6 ($8A, $8B).
 //! * Shift+CTRL with 2, 8 and = types the C64's Shift+@, Shift+* and
 //!   Shift++ graphics ($BA, $C0, $DB), which the PC's shifted keys can't.
 //! * CTRL+Space types Shift+Space ($A0), and on the PET CTRL+Backspace its
@@ -266,6 +267,10 @@ impl CbmKeyboard {
             Key::Char(c) => insert(printable(c)),
             Key::Control(c) => insert(control_code(self.model, c)),
             Key::Commodore(c) => insert(commodore_code(self.model, c, mods.shift)),
+            // F11 and Shift+F11: the machine's f4 and f6 (the C64's
+            // Shift+f3 and Shift+f5). The editor's own Shift+F-keys take
+            // the PC's, and CTRL+F4 / CTRL+F6 type them too.
+            Key::Function(11) => insert(Some(if mods.shift { 0x8B } else { 0x8A })),
             Key::Function(_) | Key::Escape => EditAction::None,
             Key::Up => EditAction::MoveUp,
             Key::Down => EditAction::MoveDown,
@@ -436,6 +441,12 @@ mod tests {
         // Without CTRL they edit.
         assert_eq!(press(Down), EditAction::MoveDown);
         assert_eq!(press(Function(1)), EditAction::None);
+        // F11 and Shift+F11 are f4 and f6.
+        assert_eq!(press(Function(11)), EditAction::Insert(0x8A));
+        assert_eq!(
+            with(Function(11), false, false, true),
+            EditAction::Insert(0x8B)
+        );
     }
 
     #[test]
@@ -538,6 +549,7 @@ mod tests {
         // inserts the code.
         assert_eq!(pet(Control('1'), true, false, false), EditAction::None);
         assert_eq!(pet(Function(1), true, false, false), EditAction::None);
+        assert_eq!(pet(Function(11), false, false, false), EditAction::None);
         assert_eq!(pet(Down, true, false, false), EditAction::Insert(0x11));
     }
 

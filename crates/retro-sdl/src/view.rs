@@ -672,6 +672,9 @@ impl App {
              \u{2318}F  Find (and replace)\n\
              \u{2318}G / \u{21E7}\u{2318}G  Find next / previous\n\
              \u{2325}\u{2318}F  Replace\n\
+             \u{2325}\u{2318}K / C / L / R / I / X  Help / Columns / Line numbers / Free cursor / Character set / Hex view\n\
+             \u{2325}\u{2318}O / T / A  Show / Highlight / Act on codes\n\
+             \x20 (use the left Option key: the right one is C=)\n\
              \u{2318}L  Go to line number\n\
              Shift+arrows  Select text (or drag with the mouse)\n\
              \u{2325}\u{2190} / \u{2325}\u{2192}  Previous / next word (Shift selects)\n\
@@ -707,10 +710,12 @@ impl App {
              F2  Save\n\
              F3 / Shift+F3  Find next / previous\n\
              F4  The system's own width / window width\n\
-             F5  Show / hide control codes (outside quotes)\n\
-             Shift+F5  Highlight control codes in a colour of their own\n\
-             F6  Colour and reverse codes act on the text, or not\n\
+             Shift+F4  Show / hide line numbers\n\
+             F5  Free cursor on / off (below)\n\
+             F6  Show / hide control codes (outside quotes)\n\
+             Shift+F6  Highlight control codes in a colour of their own\n\
              F7 or Shift+C=  Graphics / Mixed case character set\n\
+             Shift+F7  Colour and reverse codes act on the text, or not\n\
              F8  Editor Hex view (Esc or F8 closes; Print prints it)\n\
              F9  Preferences\n\
              F10  Menus\n\
@@ -721,7 +726,7 @@ impl App {
              Tab  Next tab stop\n\
              Shift+Tab  Set tab stop at cursor\n\
              \n\
-             View > Free Cursor  The cursor can go past the end of a line or\n\
+             Free cursor (F5)  The cursor can go past the end of a line or\n\
              \x20 below the last line; spaces and blank lines are added only when\n\
              \x20 you type or paste there. At the right edge, Right goes to the\n\
              \x20 next line; Left from a line's start goes to the right edge of the\n\
