@@ -5,8 +5,8 @@ maybe C16/Plus4 later), built from Edit Atari (`~/Coding/atari_editor`,
 github.com/Calab/edit_atari). Started 2026-11-25. GPL-3.0-or-later, as
 Edit Atari. Repository: github.com/Calab/edit-cbm (Steve creates it).
 
-**Start by reading `tmp/HANDOFF.md`** (where the work stands), then
-`tmp/PLAN.md` and `tmp/SYSTEMS.md` (the agreed plan and every answer
+**Start by reading `private/notes/HANDOFF.md`** (where the work stands), then
+`private/notes/PLAN.md` and `SYSTEMS.md` (the agreed plan and every answer
 Steve has given).
 
 ## Status (2026-12-01)
@@ -18,7 +18,7 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   wants AI-built code disclosed, and Steve will not use platforms that
   reject AI-assisted work. Releases are on GitHub only (archives plus
   installers). Don't propose store packaging again. (A Flatpak was built
-  and tested, then removed; `tmp/FLATPAK.md` is the history.)
+  and tested, then removed; `private/notes/FLATPAK.md` is the history.)
 - **Samples:** `samples/` holds only our own files, all shipped in every
   package (the .deb in `/usr/share/edit-cbm/samples`, found with
   `find_dir`); Help > Copy Samples... copies them to a folder the user
@@ -28,7 +28,7 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   default: the cursor moves into empty space (past a line's end, below the
   last line); spaces and blank lines are added only on typing or paste. At
   the right edge Right goes to the next line (stays on the last). Off in
-  hex view and text boxes. Plan: `tmp/FREECURSOR.md`; tests
+  hex view and text boxes. Plan: `private/notes/FREECURSOR.md`; tests
   `crates/cbm/tests/free_cursor.rs`. The status bar shows the format's
   extension (`BASIC 2 .PRG`).
 - **Image page:** Rename... (F2) and Delete... (Delete key) on both Open
@@ -37,7 +37,7 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   image shows the empty page (New Image reachable); New Image has
   Choose Folder... and a File name box and writes the image directly
   (refuses an existing file; no OS Save dialog). Plan:
-  `tmp/IMAGES-EDIT.md`.
+  `private/notes/IMAGES-EDIT.md`.
 - **Packaging (1.2.0):** each release has a `.deb` (`packaging/linux/
   build-deb.sh`), a Windows Inno Setup installer (`packaging/windows/
   edit-cbm.iss`) and a `.dmg` per Mac, beside the `.tar.gz` / `.zip`
@@ -77,8 +77,8 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   (`INTROS` in `apps/edit-cbm/src/main.rs`). Help > Introduction opens the
   current system's as an untitled document named INTRODUCTION; the first
   run (no `settings.txt`, no file named) opens it on the C64.
-  `tmp/make_intro.py` generates them (the C64 one only if missing; it is
-  hand-tweaked). Plan: `tmp/INTRO.md`.
+  `private/notes/make_intro.py` generates them (the C64 one only if missing; it is
+  hand-tweaked). Plan: `private/notes/INTRO.md`.
 - **Image Manager** over cbm-disk (D64/D71/D81), LOAD"$" listing view;
   dropping a disk image opens it.
 - **Hex view** (View > Hex View, F8): the buffer as Save would write it,
@@ -105,14 +105,14 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   TTF/OTF. Packages ship the fonts and `FreeLicense.txt` (not GPL; they
   may not be modified). `fonts-dev` is no longer read (still git-ignored).
   Icons are in `assets/icons` (regenerating from Pet Me 64 gives identical
-  files; README says how). `private/` (git-ignored; never commit or read
-  what is in it) is where files not to be shared go; write them there
-  when Steve says so or they shouldn't be shared. `tmp/` is for working
-  files and screenshots. Plan: `tmp/FONTS.md`.
+  files; README says how). `private/` (git-ignored: never commit it
+  or let it reach GitHub; fine to read) is where files to keep but not
+  share go; write them there when Steve says so or they shouldn't be
+  shared. `tmp/` is only a scratchpad that
+  may be emptied any time; plans and notes to keep go in `private/notes/`. Plan: `private/notes/FONTS.md`.
 - Third-party sample disks and programs (the repo is public) live in
-  `private/samples/` (git-ignored, never read or committed). `samples/`
-  holds only our own files, which every package ships. Steve's test PDFs
-  (`samples/*Colors*.PDF`) would be untracked.
+  `private/samples/` (git-ignored, never committed). `samples/`
+  holds only our own files, which every package ships.
 - **Tested by Steve (2026-11-29):** Windows and Mac Intel builds (fonts,
   Shift+C= incl. Mac Right Option, Windows language-switch popup
   suppressed, Mac font 2 pt smaller). **No Apple silicon machine to test
@@ -125,19 +125,20 @@ here (push only after asking Steve). Tags `v*` build the release packages.
   log): Shift+CTRL+2 8 = on the C64 family, F1 help for them and F8, PDF
   proportions (80-column half width, VIC-20 double), hex view Copy (the
   whole dump as PETSCII, one line a row).
-- Per-topic notes and decisions: `tmp/COLOURS.md`, `MULTISYSTEM.md`,
+- Per-topic notes and decisions: `private/notes/COLOURS.md`, `MULTISYSTEM.md`,
   `PET.md`, `BASIC.md`, `SIMONS.md`, `IMAGES.md`, `C128.md`, `HEXVIEW.md`,
   `PRINT.md`.
 
 ## Working with Steve
 - Steve Norton, the author: expert in the 8-bit machines, new to Rust;
   explain cargo steps plainly. VS Code on Ubuntu.
-- **Agree a plan before building anything new.** Write it in `tmp/`, ask,
+- **Agree a plan before building anything new.** Write it in `private/notes/`, ask,
   wait for answers. (Starting too soon once was a problem.)
 - Commit only when asked; end messages with the Co-Authored-By line given
   in the session. **Push only after asking Steve first** (since
   2026-11-30; he used to push himself). `gh` isn't installed.
-- Files for Steve to review go in this project's `tmp/` (git-ignored),
+- Scratch files for Steve to review (screenshots, drafts) go in this
+  project's `tmp/` (git-ignored, may be emptied any time),
   not the session scratchpad.
 - **Names:** "Edit CBM" wherever people read it; dashes, not
   underscores, in every internal name (packages `retro-core`,
