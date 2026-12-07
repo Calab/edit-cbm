@@ -1315,6 +1315,22 @@ impl App {
         self.save_as_target(Source::File(path), then);
     }
 
+    /// The format a file of disk type `t` (PRG, SEQ...) is written in: the
+    /// document's own if it saves as that type, else the first writable
+    /// one that does; text for the types no format claims (USR, REL).
+    fn format_for_disk_type(&self, t: &str) -> Option<&'static dyn FileFormat> {
+        if self.format.can_encode() && self.format.disk_file_type() == t {
+            return Some(self.format);
+        }
+        self.sys
+            .machine
+            .formats()
+            .iter()
+            .copied()
+            .find(|f| f.can_encode() && f.disk_file_type() == t)
+            .or_else(|| Some(self.sys.machine.text_format()))
+    }
+
     /// Save As (or Save to Image) chose `target`: the format by the rules
     /// of [`App::save_as_to`]. A file already in a disk image is replaced
     /// only after asking (the OS dialog has asked about other files).
@@ -1383,6 +1399,14 @@ impl App {
             overwrite: false,
             too_big_ok: false,
         };
+        // Save to Image with a file type chosen: the type, not the name's
+        // extension, decides the format.
+        if matches!(target, Source::Image { .. })
+            && let Some(t) = self.image_file_type
+            && let Some(f) = self.format_for_disk_type(t)
+        {
+            return self.save_to(pending(f));
+        }
         if uses(&text) {
             return self.save_to(pending(text));
         }

@@ -1,5 +1,5 @@
 ; Inno Setup script for the Windows installer. The workflow runs:
-;   iscc /DAppVersion=1.5.1 /DStageDir=<folder> /DAppURL=<url> edit-cbm.iss
+;   iscc /DAppVersion=1.5.2 /DStageDir=<folder> /DAppURL=<url> edit-cbm.iss
 ; StageDir holds edit-cbm.exe, the documents, the fonts and samples folders and
 ; assets\fonts\Pet-Me (the same layout as the .zip package).
 
