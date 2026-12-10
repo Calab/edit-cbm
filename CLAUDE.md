@@ -28,7 +28,7 @@ Steve has given).
 - Keep machine-specific code behind the `Machine` / `FileFormat` traits.
 
 ## Status (2026-12-06)
-Version 1.5.1 (tag `v1.5.1`; the workflow builds eight packages from each
+Version 1.5.1 (tag `v1.5.1`; the workflow builds nine packages from each
 `v*` tag; push `main` first, then the tag). It adds the free cursor, the
 status bar extension, the standard F keys, the Mac Option+Command chords
 and F11 / Shift+F11 (1.5.0); 1.5.1: pasting overwrites in overwrite mode
@@ -65,7 +65,8 @@ Mac).
   (refuses an existing file; no OS Save dialog). Plan:
   `private/notes/IMAGES-EDIT.md`.
 - **Packaging (1.2.0):** each release has a `.deb` (`packaging/linux/
-  build-deb.sh`), a Windows Inno Setup installer (`packaging/windows/
+  build-deb.sh`), a `.rpm` (`build-rpm.sh`, same files; built and
+  inspected on Ubuntu with rpmbuild, not yet installed on Fedora), a Windows Inno Setup installer (`packaging/windows/
   edit-cbm.iss`) and a `.dmg` per Mac, beside the `.tar.gz` / `.zip`
   archives. The .deb puts the Pet Me fonts in `/usr/share/edit-cbm/assets/
   fonts/Pet-Me` (`find_dir` in `main.rs` looks there); they are not
@@ -172,8 +173,8 @@ Mac).
 ## Releasing
 Bump the workspace `version` in `Cargo.toml`, the README package table and
 the example in the `.iss` header, commit, then tag `git tag -a vX.Y.Z`.
-Pushing a `v*` tag makes the workflow build and publish eight packages
-(`.deb`, Inno Setup `.exe`, two `.dmg`, archives); Steve pushes `main` and
+Pushing a `v*` tag makes the workflow build and publish nine packages
+(`.deb`, `.rpm`, Inno Setup `.exe`, two `.dmg`, archives); Steve pushes `main` and
 then the tag, so two Actions runs is expected. The Inno Setup `AppId` GUID
 must never change. There is no Apple Developer account, so the README
 explains the Gatekeeper workaround.

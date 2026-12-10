@@ -43,6 +43,7 @@ from the Actions page):
 | `edit-cbm-1.5.2-macos-intel.dmg`                 | Older Macs with Intel processors, macOS 10.13 or later |
 | `edit-cbm-1.5.2-macos-intel.zip`                 | Older Macs with Intel processors: unzip and run        |
 | `edit-cbm-1.5.2-linux-x86_64.deb`                | 64-bit Debian, Ubuntu, Mint and the like: installer    |
+| `edit-cbm-1.5.2-linux-x86_64.rpm`                | 64-bit Fedora, openSUSE and the like: installer        |
 | `edit-cbm-1.5.2-linux-x86_64.tar.gz`             | Any 64-bit Linux: unpack and run `install.sh`          |
 
 - **Windows**: run the setup program and follow the steps. It adds *Edit
@@ -62,6 +63,9 @@ from the Actions page):
 - **Linux, `.deb`**: double-click it, or run
   `sudo apt install ./edit-cbm-1.5.2-linux-x86_64.deb`. *Edit CBM*
   appears in the applications menu; `sudo apt remove edit-cbm` removes it.
+- **Linux, `.rpm`**: run `sudo dnf install ./edit-cbm-1.5.2-linux-x86_64.rpm`
+  (on openSUSE, `sudo zypper install ./edit-cbm-1.5.2-linux-x86_64.rpm`).
+  `sudo dnf remove edit-cbm` removes it.
 - **Linux, `.tar.gz`**: unpack it and run `./install.sh` in its folder.
   That puts the program in `~/.local/bin` and adds *Edit CBM* to your
   applications menu with its icon. Or just run `./edit-cbm` from the
@@ -261,7 +265,7 @@ You can use other character sets instead:
 
 The program looks for the Pet Me fonts (`assets/fonts/Pet-Me`) beside itself, in a folder above it,
 in a Mac app's `Contents/Resources`, or (on Linux) in `~/.local/share/edit-cbm`
-(after `install.sh`) or `/usr/share/edit-cbm` (the `.deb`).
+(after `install.sh`) or `/usr/share/edit-cbm` (the `.deb` and `.rpm`).
 
 ## Building
 
@@ -305,7 +309,7 @@ choose a file" in the Run and Debug view.
 | `apps/edit-cbm` | The program, and its disk images (through the cbm-disk library) |
 | `tools/fontgen` | Makes the icons (and converts pixel fonts to character sets) |
 | `assets/` | The interface font, the Pet Me fonts and program icons |
-| `packaging/` | Release extras: Linux menu entry, .deb and installer, Windows Inno Setup script, macOS app details |
+| `packaging/` | Release extras: Linux menu entry, .deb and .rpm builders, Windows Inno Setup script, macOS app details |
 | `samples/` | Sample files, shipped in every package (Help > Copy Samples) |
 
 `retro-core` and `retro-sdl` began as Edit Atari's and are maintained
